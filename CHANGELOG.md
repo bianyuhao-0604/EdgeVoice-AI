@@ -30,14 +30,18 @@
 - 增加原始/QLoRA 独立测试集 Loss、22 案例生成对比和人工审读。
 - 增加训练 Loss 曲线、模型对比图和 Matplotlib 绘图脚本。
 - 增加 CPU BF16 Adapter 合并、完整模型校验和 Merged Model 生成验证。
+- 固定 llama.cpp b13642，增加官方 CPU 包校验、GGUF F16 转换和 Q4_K_M 量化脚本。
+- 增加 GGUF v3/SHA-256 校验、中文生成、llama-bench 和独立测试集困惑度对比。
+- 增加 Jetson ARM64 CUDA llama.cpp 构建入口和 5 个纯 Python GGUF 工具测试。
+- 增加量化文档、逐条中文质量审读及体积、速度、PPL 综合结果。
 
 ### Verified
 
 - Windows Python 3.11.6 环境初始化和重复执行。
 - WSL Python 3.11.12、PyTorch 2.7.1+cu126 和 NumPy 2.4.6。
 - RTX 4060 Laptop GPU、compute capability 8.9 和实际 FP16 CUDA 运算。
-- Windows/WSL 各 62 项环境、下载、模型加载、对话、数据工具、训练、评估和合并测试，另含 37 个质量回归子测试。
-- GitHub Actions CI #1 至 #6 的 Ubuntu/Windows Python 3.11 测试。
+- Windows/WSL 各 67 项环境、下载、模型加载、对话、数据工具、训练、评估、合并和 GGUF 工具测试，另含 37 个质量回归子测试。
+- GitHub Actions CI #1 至 #7 的 Ubuntu/Windows Python 3.11 测试。
 - Qwen BF16 五条真实基准：预热后平均约 30.54 Token/s，最大生成阶段 CUDA 已分配显存约 3.27 GiB。
 - Qwen FP16 在 Hugging Face/Transformers 离线模式下完成中文问答。
 - 第一版 3207 条数据通过独立验证：train 2880、validation 164、test 163，重复内容和 group 泄漏均为 0。
@@ -45,9 +49,12 @@
 - 最佳 checkpoint-650 的 Adapter 已导出，SHA-256 匹配，峰值 CUDA 已分配显存约 3.88 GiB。
 - 独立 test Loss 从 3.757516 降至 1.765869，22 案例和人工质量限制已公开。
 - 完整 BF16 Merged Model 已保存并重新加载生成中文，无 LoRA 权重键。
+- F16/Q4_K_M GGUF v3 文件已生成并校验，Q4 大小减少 67.876343%。
+- WSL CPU 8 threads 的 Q4 `tg64` 为 34.57 ± 0.67 t/s；三组中文生成约 32.7–34.2 Token/s。
+- 163 条独立测试回答上 Q4 PPL 增幅为 3.207333%；中文指令遵循失败与技术表述简化已公开。
 
 ### Pending
 
 - Jetson 实机健康检查。
-- GGUF、Whisper、中文 TTS、FastAPI 和 PyQt6 实现。
+- Whisper、中文 TTS、FastAPI 和 PyQt6 实现。
 - OOM 后自动切换到 4-bit/短序列的恢复分支尚未由真实 OOM 触发验证。

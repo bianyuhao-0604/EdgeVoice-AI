@@ -7,7 +7,7 @@
 
 EdgeVoice-AI 是面向 NVIDIA Jetson AGX Orin 64GB 的本地中文语音助手项目。目标链路为 USB 麦克风 → VAD → Whisper → Qwen3-1.7B → 中文 TTS → 扬声器，并包含 LoRA/QLoRA 微调、GGUF 量化、FastAPI、PyQt6 和性能评估。
 
-当前**第五阶段评估与权重合并已完成**：独立测试集 Loss、22 个生成案例和人工质量审读均已保存，完整 BF16 Merged Model 已生成并实际运行。下一阶段是 GGUF 转换与 Q4_K_M 量化；Whisper、TTS、后端、前端和 Jetson 部署尚未实现。
+当前**第六阶段 GGUF 转换与 Q4_K_M 量化已完成**：F16/Q4 文件、中文生成、CPU 性能和独立测试集困惑度对比均已保存。Q4_K_M 体积减少 67.876343%，CPU `tg64` 提升至 34.57 t/s，同时 PPL 上升 3.207333%。下一阶段是 Whisper ASR；TTS、后端、前端和 Jetson 部署尚未实现。
 
 ## 当前实测环境
 
@@ -86,6 +86,15 @@ export HF_HUB_DISABLE_XET=1
 
 ![原始与微调模型对比](evaluation/model_comparison.png)
 
+## GGUF 与 Q4_K_M 量化
+
+- 固定 llama.cpp b13642（`b580dc116e822c85138c7dfcfc396ec60645cb23`），从完整 BF16 Merged Model 生成 GGUF v3 F16 和 Q4_K_M。
+- Q4_K_M 大小为 1,107,414,592 字节，相比 F16 减少 **67.876343%**；两个文件的大小和 SHA-256 均已记录。
+- WSL x86_64 CPU 8 threads 下，Q4 `tg64` 为 **34.57 ± 0.67 t/s**，F16 为 14.14 ± 2.84 t/s；三组中文生成约 32.7–34.2 Token/s。
+- 同一 163 条独立测试回答上，Q4 PPL 为 14.7056，F16 为 14.2486，增幅 **3.207333%**。
+- 中文审读同时保留指令数量遵循失败和 YOLO 技术表述简化，未声称三例即可证明全面质量等价。
+- 复现命令、逐条输出审读、性能和困惑度见 [GGUF 量化文档](docs/08_MODEL_QUANTIZATION.md) 与 [结构化结果](evaluation/gguf_quantization_results.json)。当前数据不是 Jetson 或 CUDA 实测。
+
 ## 开发规范与持续更新
 
 - `main` 用于保存经过验证的开发里程碑。
@@ -123,6 +132,7 @@ WSL 脚本将 uv、Python 3.11 和虚拟环境放在项目目录内，安装 CUD
 - `requirements/windows.txt`：Windows 环境。
 - `requirements/inference.txt`：Qwen 推理阶段。
 - `requirements/training.txt`：LoRA/QLoRA 阶段。
+- `requirements/gguf.txt`：GGUF 转换阶段。
 - `requirements/jetson.txt`：Jetson Python 依赖清单，引入时进行 ARM64 验证；本地编译组件单独处理。
 
 ## 目录

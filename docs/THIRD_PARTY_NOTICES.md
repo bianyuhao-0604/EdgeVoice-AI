@@ -39,4 +39,14 @@ Qwen 权重、模型卡和原始许可证不因本项目 MIT 许可证而改变�
 
 项目 MIT 许可证不覆盖 BELLE 派生数据的 GPL-3.0 和研究用途要求。
 
-后续引入 Whisper、TTS、其他数据集、llama.cpp 和其他模型时，将在实际引入前补充来源、版本和许可证核验结果。
+## llama.cpp
+
+- 来源：https://github.com/ggml-org/llama.cpp
+- 用途：第六阶段 HF → GGUF 转换、Q4_K_M 量化、CPU 推理和性能/困惑度基准。
+- 固定版本：b13642，commit `b580dc116e822c85138c7dfcfc396ec60645cb23`。
+- 许可证：MIT，见上游 `LICENSE`。
+- 官方 Ubuntu x64 CPU 包及项目本地 libgomp 运行文件均位于被 Git 忽略的 `.tools/`。
+
+llama.cpp 上游代码、预编译二进制和动态库保留其原始许可与版权声明，不因本项目 MIT 许可证而改变。
+
+后续引入 Whisper、TTS、其他数据集和其他模型时，将在实际引入前补充来源、版本和许可证核验结果。

@@ -61,7 +61,7 @@ jobs:
 
       - name: Check Bash scripts
         if: runner.os == 'Linux'
-        run: bash -n scripts/init_wsl.sh deployment/jetson/health_check.sh
+        run: bash -n scripts/init_wsl.sh deployment/jetson/health_check.sh deployment/scripts/prepare_llama_cpp.sh deployment/scripts/convert_gguf.sh deployment/jetson/build_llama_cpp.sh
 
       - name: Check PowerShell syntax
         if: runner.os == 'Windows'

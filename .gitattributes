@@ -6,6 +6,7 @@
 *.yml text eol=lf
 *.json text eol=lf
 *.jsonl text eol=lf
+evaluation/gguf_perplexity_text.txt -whitespace
 *.md text eol=lf
 *.ps1 text eol=lf
 

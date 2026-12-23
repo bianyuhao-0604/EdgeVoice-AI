@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "timestamp_utc": "2026-12-23T06:44:47.441290+00:00",
+  "status": "passed",
+  "llama_cpp": {
+    "tag": "b13642",
+    "commit": "b580dc116e822c85138c7dfcfc396ec60645cb23",
+    "backend": "CPU",
+    "threads": 8
+  },
+  "files": {
+    "f16": {
+      "path": "/mnt/d/Qwen-Voice-Assistant/models/gguf/edgevoice-qwen3-1.7b-f16.gguf",
+      "version": 3,
+      "size_bytes": 3447349088,
+      "sha256": "c3a184b50415a46e5f2927a71ce2528e03d13d898a165c843899a58161f9ba12"
+    },
+    "q4_k_m": {
+      "path": "/mnt/d/Qwen-Voice-Assistant/models/gguf/edgevoice-qwen3-1.7b-q4_k_m.gguf",
+      "version": 3,
+      "size_bytes": 1107414592,
+      "sha256": "affb37c43bfb9bddaaddd25d3b92b5a1b99d1e5c3de8ced466c944962ea99efe"
+    }
+  },
+  "generation": [
+    {
+      "model": "f16",
+      "prompt": "请用两句话说明什么是过拟合。",
+      "text": "过拟合是指模型在训练数据上表现很好，但无法泛化到新数据。",
+      "wall_seconds": 42.285648,
+      "prompt_tokens_per_second": 83.3,
+      "generation_tokens_per_second": 15.6
+    },
+    {
+      "model": "f16",
+      "prompt": "用一句话说明RGB和BGR的区别。",
+      "text": "RGB和BGR是颜色通道顺序的不同，RGB是红绿蓝，BGR是蓝绿红。",
+      "wall_seconds": 42.309344,
+      "prompt_tokens_per_second": 106.7,
+      "generation_tokens_per_second": 15.7
+    },
+    {
+      "model": "f16",
+      "prompt": "请简要介绍YOLO目标检测算法。",
+      "text": "YOLO是一种实时目标检测算法，将图像划分为多个网格单元，每个单元预测一个物体类别和位置。它使用单一卷积神经网络进行训练，具有较高的检测速度和较小的模型大小。",
+      "wall_seconds": 47.540858,
+      "prompt_tokens_per_second": 108.3,
+      "generation_tokens_per_second": 15.6
+    },
+    {
+      "model": "q4_k_m",
+      "prompt": "请用两句话说明什么是过拟合。",
+      "text": "过拟合是指模型在训练数据上表现很好，但无法泛化到新数据。",
+      "wall_seconds": 16.320572,
+      "prompt_tokens_per_second": 193.5,
+      "generation_tokens_per_second": 32.7
+    },
+    {
+      "model": "q4_k_m",
+      "prompt": "用一句话说明RGB和BGR的区别。",
+      "text": "RGB和BGR是两种颜色通道顺序，RGB是红绿蓝，BGR是蓝绿红。",
+      "wall_seconds": 18.534282,
+      "prompt_tokens_per_second": 225.2,
+      "generation_tokens_per_second": 34.2
+    },
+    {
+      "model": "q4_k_m",
+      "prompt": "请简要介绍YOLO目标检测算法。",
+      "text": "YOLO是一种单阶段目标检测算法，能够同时预测对象位置和类别。它将图像划分为多个网格，每个网格预测一个对象，从而实现更高效的检测。",
+      "wall_seconds": 15.488454,
+      "prompt_tokens_per_second": 195.3,
+      "generation_tokens_per_second": 33.4
+    }
+  ],
+  "benchmark": {
+    "f16": {
+      "raw": "| model                          |       size |     params | backend    | threads |            test |                  t/s |\n| ------------------------------ | ---------: | ---------: | ---------- | ------: | --------------: | -------------------: |\n| qwen3 1.7B F16                 |   3.21 GiB |     1.72 B | CPU        |       8 |            pp64 |       100.63 ± 11.07 |\n| qwen3 1.7B F16                 |   3.21 GiB |     1.72 B | CPU        |       8 |            tg64 |         14.14 ± 2.84 |\n\nbuild: b580dc116 (13642)\n\nload_backend: loaded RPC backend from /mnt/d/Qwen-Voice-Assistant/.tools/llama-bin/llama-b13642/libggml-rpc.so\nload_backend: loaded CPU backend from /mnt/d/Qwen-Voice-Assistant/.tools/llama-bin/llama-b13642/libggml-cpu-alderlake.so\n",
+      "wall_seconds": 61.114598
+    },
+    "q4_k_m": {
+      "raw": "| model                          |       size |     params | backend    | threads |            test |                  t/s |\n| ------------------------------ | ---------: | ---------: | ---------- | ------: | --------------: | -------------------: |\n| qwen3 1.7B Q4_K - Medium       |   1.03 GiB |     1.72 B | CPU        |       8 |            pp64 |        279.43 ± 9.82 |\n| qwen3 1.7B Q4_K - Medium       |   1.03 GiB |     1.72 B | CPU        |       8 |            tg64 |         34.57 ± 0.67 |\n\nbuild: b580dc116 (13642)\n\nload_backend: loaded RPC backend from /mnt/d/Qwen-Voice-Assistant/.tools/llama-bin/llama-b13642/libggml-rpc.so\nload_backend: loaded CPU backend from /mnt/d/Qwen-Voice-Assistant/.tools/llama-bin/llama-b13642/libggml-cpu-alderlake.so\n",
+      "wall_seconds": 26.021037
+    }
+  },
+  "perplexity": {
+    "f16": {
+      "ppl": 14.2486,
+      "ppl_uncertainty": 0.63919,
+      "wall_seconds": 118.550098,
+      "text_characters": 13821,
+      "source_samples": 163
+    },
+    "q4_k_m": {
+      "ppl": 14.7056,
+      "ppl_uncertainty": 0.65013,
+      "wall_seconds": 43.46418,
+      "text_characters": 13821,
+      "source_samples": 163
+    }
+  },
+  "size_reduction_percent": 67.876343,
+  "perplexity_increase_percent": 3.207333
+}

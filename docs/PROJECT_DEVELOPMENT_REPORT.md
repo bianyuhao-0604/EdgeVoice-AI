@@ -6,10 +6,10 @@
 | 项目根目录 | `D:\Qwen-Voice-Assistant` |
 | GitHub 仓库 | https://github.com/bianyuhao-0604/EdgeVoice-AI |
 | 报告类型 | 阶段性完整开发报告 |
-| 文档版本 | v0.5 |
+| 文档版本 | v0.6 |
 | 报告日期 | 2026-12-23 |
-| 当前开发阶段 | 第五阶段：独立评估、前后对比和完整 Merged Model 已完成 |
-| 总体状态 | 文本 LLM 已可本地运行，完整语音助手尚未形成 |
+| 当前开发阶段 | 第六阶段：GGUF F16 与 Q4_K_M 转换、CPU 基准和质量审读已完成 |
+| 总体状态 | 文本 LLM 与 GGUF 量化模型已可本地运行，完整语音助手尚未形成 |
 
 ---
 
@@ -27,7 +27,9 @@ EdgeVoice-AI 的目标是构建一套可在 NVIDIA Jetson AGX Orin 64GB Develope
 
 第五阶段在相同 4-bit 条件下完成独立评估：test Loss 从 3.757516 降至 1.765869，平均回答长度减少 65.16%。22 个生成案例已逐条人工审读，确认简洁性改善，同时保留 PyTorch 技术错误、数量约束和不确定性失败，未宣称微调全面胜出。最佳 Adapter 已合并为完整 BF16 `models/merged/`，无 LoRA 键，并重新加载生成中文。详见 `docs/07_MODEL_EVALUATION.md`。
 
-GGUF 转换、Whisper、TTS、FastAPI、PyQt6 和 Jetson 部署尚未开展。Jetson 的 JetPack R36.4.7、TensorRT 10.3.0、USB 麦克风和扬声器信息来自项目目标环境描述，尚未通过实机脚本核验。
+第六阶段固定 llama.cpp b13642，从完整 BF16 Merged Model 生成并校验 GGUF v3 F16 与 Q4_K_M。Q4 大小减少 67.876343%，WSL CPU 8 threads 的 `tg64` 从 14.14 ± 2.84 提升至 34.57 ± 0.67 t/s；同一 163 条独立测试回答上的 PPL 从 14.2486 ± 0.63919 升至 14.7056 ± 0.65013，增幅 3.207333%。三组中文输出已逐条审读，保留过拟合提示未遵守“两句话”和 YOLO 技术表述简化等限制。完整证据见 `docs/08_MODEL_QUANTIZATION.md` 与 `evaluation/gguf_quantization_results.json`。
+
+Whisper、TTS、FastAPI、PyQt6 和 Jetson 部署尚未开展。Jetson 的 JetPack R36.4.7、TensorRT 10.3.0、USB 麦克风和扬声器信息来自项目目标环境描述，尚未通过实机脚本核验。
 
 因此，本报告是覆盖总体设计和当前实施证据的阶段性报告，不是最终验收报告。
 
@@ -128,9 +130,9 @@ llama.cpp CUDA Backend on Jetson AGX Orin
 
 | 子系统 | 计划技术 | 当前状态 |
 |---|---|---|
-| 训练 | PyTorch、Transformers、PEFT、TRL、Datasets、bitsandbytes | 依赖清单已建立，未安装和验证 |
-| 基础推理 | Transformers、Qwen3-1.7B、FP16/BF16 | 未开始 |
-| Jetson LLM | llama.cpp CUDA、GGUF Q4_K_M | 未开始 |
+| 训练 | PyTorch、Transformers、PEFT、TRL、Datasets、bitsandbytes | QLoRA 实机训练、评估与合并已完成 |
+| 基础推理 | Transformers、Qwen3-1.7B、FP16/BF16 | WSL CUDA 实测完成 |
+| Jetson LLM | llama.cpp CUDA、GGUF Q4_K_M | F16/Q4 与 WSL CPU 基准完成；Jetson CUDA 待实测 |
 | ASR | Whisper Tiny/Base/Small，优先评估 whisper.cpp CUDA | 未开始，模型未选型 |
 | TTS | sherpa-onnx、Piper 或其他 ARM64 中文离线方案 | 未开始，方案未定型 |
 | 后端 | FastAPI、Uvicorn、WebSocket、Pydantic、Asyncio | 未开始 |
@@ -203,18 +205,18 @@ Windows 全局 CPU PyTorch 未被修改。项目使用 `.venv-windows` 完成配
 | 3 | 中文语音助手数据集 | **已完成第一版** | 3207 条、独立测试集、去重统计、分层审读和来源许可证记录 |
 | 4 | LoRA/QLoRA 微调 | **已完成，实机训练通过** | 2 epochs、720 steps、最佳验证 Loss 1.289399、最佳 Adapter 已保存 |
 | 5 | 模型评估与权重合并 | **已完成，含人工质量限制** | test Loss 降低 53%、22 案例审读、Merged Model 已生成并运行 |
-| 6 | GGUF 转换与 Q4_K_M 量化 | 未开始 | 无 GGUF 文件 |
+| 6 | GGUF 转换与 Q4_K_M 量化 | **已完成，WSL CPU 实测通过** | F16/Q4 文件、中文生成、llama-bench、PPL 和质量审读均已保存 |
 | 7 | Whisper ASR | 未开始 | 无音频采集、VAD、ASR 实现 |
 | 8 | 中文 TTS | 未开始 | 无 TTS 模型或 WAV 输出 |
 | 9 | 多轮对话管理 | **进行中，基础版已实现** | 多轮、Token 裁剪、清空、保存恢复；中断和完整会话策略待扩展 |
 | 10 | FastAPI 后端 | 未开始 | `backend/` 为占位目录 |
 | 11 | PyQt6 前端 | 未开始 | `frontend/` 为占位目录 |
 | 12 | Jetson 部署 | 未开始 | 仅健康检查脚本已准备 |
-| 13 | 性能优化与评估 | **进行中** | 原始 Qwen 文本性能已测；语音链路和 Jetson 未测 |
-| 14 | 自动化测试 | **进行中** | 当前 62 项测试及 37 个质量子测试覆盖环境、数据、训练、评估与合并 |
+| 13 | 性能优化与评估 | **进行中** | 原始 Qwen、Merged Model 与 GGUF CPU 性能已测；语音链路和 Jetson 未测 |
+| 14 | 自动化测试 | **进行中** | 当前 67 项测试及 37 个质量子测试覆盖环境、数据、训练、评估、合并与 GGUF 工具 |
 | 15 | 文档与 GitHub 交付 | **进行中** | 公开仓库、README、环境文档和本报告已建立，持续完善 |
 
-当前最直接的下一阶段是第六阶段 GGUF 转换与 Q4_K_M 量化。完整 BF16 Merged Model 和量化前基准均已准备，需要研究兼容的 llama.cpp 版本并保存量化前后对比。
+当前最直接的下一阶段是第七阶段 Whisper ASR。需要建立可复用的 whisper.cpp 运行环境、中文音频采集与 VAD、结构化识别结果，以及 Tiny/Base/Small 的真实中文精度和延迟对比。
 
 ---
 
@@ -340,6 +342,16 @@ requirements/
 
 BF16 冷加载 169.912295 秒，五条用例共生成 838 Token；排除首次预热后平均约 30.54 Token/s，最大生成阶段 CUDA 已分配显存约 3.27 GiB。FP16 也在离线环境完成中文问答。4-bit NF4 回退只有单元测试，未实际运行。
 
+### 6.7 第六阶段新增实现
+
+- 固定 llama.cpp b13642、commit `b580dc116e822c85138c7dfcfc396ec60645cb23`，使用经 SHA-256 校验的官方 Ubuntu x64 CPU 包。
+- 通过 `deployment/scripts/prepare_llama_cpp.sh` 和 `convert_gguf.sh` 准备环境，从完整 BF16 Merged Model 生成 F16，再量化 Q4_K_M。
+- F16/Q4 均为 GGUF v3，大小分别为 3,447,349,088 和 1,107,414,592 字节，SHA-256 已保存。
+- `scripts/gguf_utils.py` 提供文件头、大小、SHA-256 和压缩率计算，新增 5 个纯 Python 测试。
+- `scripts/benchmark_gguf.py` 已保存三组中文输出、llama-bench 原始表格、163 条独立测试回答的困惑度及结构化指标。
+- `deployment/jetson/build_llama_cpp.sh` 提供固定版本的 ARM64 CUDA 构建入口，仅完成语法检查，尚未在 Jetson 执行。
+- 最终审读同时记录 Q4 体积下降 67.876343%、CPU `tg64` 提升至 34.57 ± 0.67 t/s、PPL 上升 3.207333% 和中文质量边界。
+
 ---
 
 ## 7. 测试与验证证据
@@ -350,17 +362,17 @@ Windows：
 
 ```text
 命令：.venv-windows/Scripts/python.exe -m pytest -q
-结果：62 passed, 37 subtests passed
+结果：67 passed, 37 subtests passed
 ```
 
 WSL：
 
 ```text
 命令：.venv-wsl/bin/python -m pytest -q
-结果：62 passed, 37 subtests passed
+结果：67 passed, 37 subtests passed
 ```
 
-这里共有 62 个不同测试用例及 37 个质量回归子测试，分别在 Windows 和 WSL 执行通过。测试覆盖环境、模型、数据、训练标签、动态 Padding、训练配置、日志回调、评估指标和合并目录校验。
+这里共有 67 个不同测试用例及 37 个质量回归子测试，分别在 Windows 和 WSL 执行通过。测试覆盖环境、模型、数据、训练标签、动态 Padding、训练配置、日志回调、评估指标、合并目录校验和 GGUF 工具。
 
 ### 7.2 实际 CUDA 验证
 
@@ -386,16 +398,18 @@ WSL 最终环境报告记录：
 
 - Windows 初始化脚本重复执行成功。
 - WSL 初始化脚本重复执行成功。
-- Windows/WSL 的 62 项测试及 37 个质量回归子测试均通过。
+- Windows/WSL 的 67 项测试及 37 个质量回归子测试均通过。
 - 原始 Qwen3-1.7B 的 BF16 中文、AI、多轮、长文本基准通过。
 - FP16 在 `HF_HUB_OFFLINE=1` 和 `TRANSFORMERS_OFFLINE=1` 下完成本地问答。
-- `scripts/init_wsl.sh` 和 `deployment/jetson/health_check.sh` 的 `bash -n` 检查通过。
+- F16/Q4 GGUF v3、文件大小和 SHA-256 已验证，Q4 相比 F16 大小减少 67.876343%。
+- GGUF 三组中文生成、llama-bench 和 163 条独立测试回答 PPL 已实测；Q4 `tg64` 为 34.57 ± 0.67 t/s，PPL 增幅为 3.207333%。
+- `scripts/init_wsl.sh`、llama.cpp 准备/转换脚本和 Jetson 健康检查/CUDA 构建脚本的 `bash -n` 检查通过。
 - `scripts/init_windows.ps1` 的 PowerShell 语法解析通过。
 - 配置不存在时检查器返回码 2。
 - Windows 缺少必需 CUDA 时返回码 1。
 - `.venv-windows`、`.venv-wsl`、`.python`、`.tools`、`.cache`、模型、音频和日志忽略规则已验证。
 - GitHub 公开仓库的 `main` 已与本地 `origin/main` 同步。
-- GitHub Actions CI #1（提交 `08737df`）和 CI #2（提交 `9775061`）均显示 `completed successfully`，工作流包含 Ubuntu 和 Windows 的 Python 3.11 测试。
+- GitHub Actions CI #1 至 #7 均显示 `completed successfully`，工作流包含 Ubuntu 和 Windows 的 Python 3.11 测试。
 
 ### 7.4 Mock 与待验证边界
 
@@ -403,8 +417,9 @@ WSL 最终环境报告记录：
 - 缺少 PyTorch、CPU-only PyTorch 等分支使用 Mock/Fake 验证。
 - 真实 GPU FP16 测试已单独执行通过。
 - 真实 Qwen BF16 和 FP16 生成已执行，Tokenizer 使用实际 Qwen3 Chat Template。
-- 4-bit NF4、LoRA、ASR、TTS、API、WebSocket、音频设备和模型卸载测试尚未实际执行。
-- Jetson 脚本需要实机验证。
+- 4-bit NF4 回退、ASR、TTS、API、WebSocket、音频设备和模型卸载测试尚未实际执行；QLoRA 训练、评估和合并已真实执行。
+- GGUF 实测来自 WSL x86_64 CPU，Jetson 脚本需要 ARM64 实机验证。
+- 三组 GGUF 中文提示仅用于基础质量对照，不能证明量化前后全面质量等价。
 
 ---
 
@@ -422,6 +437,9 @@ WSL 最终环境报告记录：
 | Hugging Face 官方源连接超时 | 当前环境无法访问官方配置文件，镜像返回 200 | 使用 `hf-mirror.com` 下载并校验本地权重 | Qwen 权重下载和加载成功 |
 | 基准脚本直接运行找不到 `inference` | 直接执行时 `sys.path` 只包含 `scripts/` | 修复入口并增加 Windows/WSL/CI `--help` 回归检查 | 入口检查通过 |
 | Transformers 4.57 弃用 `torch_dtype` | 真实 FP16 日志出现弃用警告 | 失败测试后改用 `dtype`，最低 Transformers 设为 4.57 | 最终 FP16 离线复测无该警告 |
+| GGUF 转换写词表缺少 sentencepiece | 首次转换在词表阶段失败 | 在 `requirements/gguf.txt` 增加并安装 sentencepiece | 转换完成 |
+| WSL 缺少系统 cmake/gcc 和 libgomp | 无法直接构建/运行上游工具 | 使用固定官方 CPU 包并将 libgomp 解压到项目 `.tools/sysroot/` | F16/Q4 CPU 基准完成 |
+| Windows tar 未正确创建 Linux 动态库符号链接 | Windows 解压包不能直接用于 WSL | 改为在 WSL 内解压官方归档 | llama.cpp 二进制运行成功 |
 
 所有镜像和版本参数均保留可覆盖入口。网络问题没有被记录为模型或依赖兼容成功，最终结论以安装后的实际导入、测试和 CUDA 运算为准。
 
@@ -431,65 +449,27 @@ WSL 最终环境报告记录：
 
 ```text
 D:\Qwen-Voice-Assistant\
-├── .editorconfig
-├── .gitattributes
-├── .gitignore
-├── .github\
-│   ├── pull_request_template.md
-│   └── workflows\ci.yml
+├── .github\                 CI 与 PR 模板
+├── configs\                 环境、数据集和训练配置
+├── datasets\                3207 条划分数据、统计与来源许可
+├── deployment\
+│   ├── jetson\              健康检查与 llama.cpp ARM64 CUDA 构建
+│   └── scripts\             llama.cpp 准备与 GGUF 转换
+├── docs\                    03–08 阶段文档、报告、交接与第三方说明
+├── evaluation\              Qwen、数据、QLoRA、合并和 GGUF 实测证据
+├── inference\               Qwen 加载、流式生成、多轮对话和 CLI
+├── models\                  本地权重与 GGUF（Git 忽略）
+├── requirements\            base/windows/inference/training/gguf/jetson
+├── scripts\                 下载、检查、数据、绘图、Qwen/GGUF 基准
+├── tests\                   67 项测试与 37 个质量回归子测试
+├── training\                QLoRA、评估、合并与训练配置
+├── voice\                   后续 ASR/VAD/TTS
+├── backend\                 后续 FastAPI
+├── frontend\                后续 PyQt6
+├── README.md
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
-├── LICENSE
-├── README.md
-├── configs\
-│   └── environment.yaml
-├── datasets\
-│   ├── raw\.gitkeep
-│   └── processed\.gitkeep
-├── deployment\
-│   ├── jetson\health_check.sh
-│   ├── scripts\.gitkeep
-│   └── windows\.gitkeep
-├── docs\
-│   ├── 03_ENVIRONMENT_SETUP.md
-│   ├── PROJECT_DEVELOPMENT_REPORT.md
-│   ├── QWEN_BASE_INFERENCE.md
-│   └── THIRD_PARTY_NOTICES.md
-├── evaluation\
-│   ├── qwen_base_benchmark.json
-│   └── qwen_base_report.md
-├── inference\
-│   ├── __init__.py
-│   ├── chat.py
-│   ├── conversation.py
-│   ├── qwen_model.py
-│   └── streaming.py
-├── logs\
-│   ├── .gitkeep
-│   ├── environment-windows.json    # Git 忽略
-│   └── environment-wsl.json        # Git 忽略
-├── models\              # 本地 Qwen 权重被 Git 忽略
-│   └── .gitkeep
-├── requirements\
-│   ├── base.txt
-│   ├── windows.txt
-│   ├── inference.txt
-│   ├── training.txt
-│   └── jetson.txt
-├── scripts\
-│   ├── benchmark_qwen.py
-│   ├── check_environment.py
-│   ├── download_qwen.py
-│   ├── init_windows.ps1
-│   └── init_wsl.sh
-├── tests\
-│   ├── test_config.py
-│   ├── test_conversation.py
-│   ├── test_download_qwen.py
-│   ├── test_environment.py
-│   ├── test_qwen_model.py
-│   └── test_streaming.py
-└── 其他阶段目录及 .gitkeep
+└── LICENSE
 ```
 
 `.venv-windows/`、`.venv-wsl/`、`.python/`、`.tools/` 和 `.cache/` 是本地环境资产，不属于 Git 交付内容。
@@ -504,8 +484,8 @@ D:\Qwen-Voice-Assistant\
 | Qwen LoRA 微调并保存 Adapter | **QLoRA 实机训练通过** | 2 epochs、最佳 checkpoint-650、69.78 MB Adapter 与哈希证据 |
 | 模型前后对比报告 | **已完成** | test Loss、22 案例原文、人工审读和两张图表；未宣称全面胜出 |
 | 完整模型合并 | **已完成** | BF16 `models/merged/` 已保存并重新加载生成中文 |
-| GGUF 转换 | 未开始 | 无 GGUF F16 |
-| Q4_K_M 量化 | 未开始 | 无量化文件 |
+| GGUF 转换 | **WSL 实测通过** | F16 GGUF v3 已生成，大小和 SHA-256 已保存 |
+| Q4_K_M 量化 | **WSL CPU 实测通过** | 体积减少 67.876343%，中文、性能与 PPL 对比已保存 |
 | Jetson 成功加载模型 | 未开始 | 无实机模型部署 |
 | Whisper 中文识别 | 未开始 | 无 ASR 代码和测试音频 |
 | 中文 TTS 生成语音 | 未开始 | 无中文模型和 WAV |
@@ -515,7 +495,7 @@ D:\Qwen-Voice-Assistant\
 | FastAPI 正常运行 | 未开始 | 后端未实现 |
 | PyQt6 正常运行 | 未开始 | 前端未实现 |
 | 断网语音问答 | 未开始 | 完整链路未形成 |
-| 实际性能评估 | **进行中** | 原始 Qwen 文本指标已测；ASR/TTS/整链路和 Jetson 未测 |
+| 实际性能评估 | **进行中** | 原始 Qwen、QLoRA、Merged Model 和 GGUF CPU 指标已测；ASR/TTS/整链路和 Jetson 未测 |
 | 完整 GitHub 文档 | 进行中 | 公开仓库和初始文档已建立，随里程碑持续更新 |
 | Windows/WSL 开发基础环境 | **本地范围通过** | 初始化、测试和 CUDA 实测证据齐全 |
 | Jetson 基础环境检查 | 待实机 | 脚本已准备，未连接设备 |
@@ -530,7 +510,7 @@ Qwen3-1.7B BF16/FP16 已在 8 GB RTX 4060 上实际运行。当前默认上下�
 
 ### 11.2 Python 与训练依赖兼容性
 
-WSL 系统 Python 3.14 不作为训练基线，项目已隔离 Python 3.11。`requirements/training.txt` 中列出的 bitsandbytes、PEFT、TRL 等依赖尚未安装，不能在第四阶段前声明 QLoRA 环境兼容。
+WSL 系统 Python 3.14 不作为训练基线，项目已隔离 Python 3.11。`requirements/training.txt` 中的 bitsandbytes、PEFT、TRL 等已安装并完成真实 QLoRA 训练与评估；GGUF 转换所需的 sentencepiece 已单独加入 `requirements/gguf.txt`。后续语音依赖继续分文件管理，不改变已验证的训练环境。
 
 ### 11.3 Jetson ARM64 与 JetPack 兼容性
 
@@ -544,23 +524,26 @@ Jetson 需要单独核验 L4T、CUDA、TensorRT、编译器、Python 和音频�
 
 后续数据集需要独立测试集、格式验证和去重，技术内容必须可核查。模型、数据集、TTS 声音和第三方代码引入时必须记录来源与许可证，密钥和个人信息不得进入 Git。
 
+### 11.6 量化收益与质量边界
+
+Q4_K_M 显著降低模型大小并提高本次 WSL CPU 吞吐量，但 PPL 上升 3.207333%，且三组提示不足以证明全面质量等价。后续部署应同时保留 F16 对照、识别任务相关质量评估和 Jetson 实测，不只按文件大小或 Token/s 选型。
+
 ---
 
 ## 12. 后续开发计划
 
-### 12.1 第六阶段：GGUF 转换与 Q4_K_M 量化
+### 12.1 第七阶段：Whisper ASR
 
 下一开发迭代按以下顺序执行：
 
-1. 检查支持 Qwen3 的 llama.cpp 版本和转换脚本。
-2. 在独立目录构建 llama.cpp，不修改现有项目环境。
-3. 将完整 BF16 Merged Model 转换为 GGUF F16。
-4. 从 F16 GGUF 量化生成 Q4_K_M，不能把训练 NF4 当作 GGUF。
-5. 对比 F16/Q4_K_M 的中文输出、模型大小和推理速度。
-6. 保存量化误差、原始输出和实际性能结果。
-7. 为 Jetson CUDA 构建准备独立脚本，但不将 x86_64 二进制当作 ARM64 成果。
+1. 固定支持 CUDA、JSON 输出和 Silero VAD 的 whisper.cpp 版本，准备可复用且有哈希校验的独立工具与模型资产。
+2. 实现 16 kHz 单声道 PCM16 WAV、Windows 麦克风采集、VAD 和中文离线识别 CLI。
+3. 使用同一批真实中文、中英文混合和静音样本比较 Tiny/Base/Small，保存原始识别、CER、延迟和 RTF。
+4. 按识别质量优先、性能其次选择默认模型，记录 Windows CUDA 与 WSL CPU 边界。
+5. 准备 Jetson ARM64 CUDA 构建入口，但在实机执行前不声明 Jetson ASR 成功。
+6. 更新文档、运行 Windows/WSL 全量测试并核验 GitHub Actions。
 
-完整 Merged Model 已实际验证，量化必须以其为输入。
+第六阶段 GGUF 结果已经保存，第七阶段不重复下载 Qwen/GGUF 模型、重跑训练或重做 GGUF 基准。
 
 ### 12.2 后续阶段顺序
 
@@ -582,9 +565,9 @@ Jetson 需要单独核验 L4T、CUDA、TensorRT、编译器、Python 和音频�
 
 ## 13. 当前结论
 
-EdgeVoice-AI 已具备可复现的 Windows/WSL 开发基础和真实运行的 Qwen3-1.7B 文本推理基线。项目已实现本地下载、BF16/FP16、Non-thinking、流式生成、多轮上下文和性能测量，并通过公开 GitHub 仓库持续同步。
+EdgeVoice-AI 已具备可复现的 Windows/WSL 开发基础、真实运行的 Qwen3-1.7B 文本推理基线和完整 GGUF 量化证据。项目已实现本地下载、BF16/FP16、Non-thinking、流式生成、多轮上下文、QLoRA 训练评估、完整权重合并，以及 F16/Q4_K_M 的中文、CPU 性能和 PPL 对比，并通过公开 GitHub 仓库持续同步。
 
-项目尚未形成完整语音助手。Whisper、TTS、后端、前端和 Jetson 部署未实现；本地中文文本问答、3207 条数据、最佳 QLoRA Adapter、独立评估和完整 Merged Model 已实际建立。下一阶段应研究 Qwen3 兼容的 llama.cpp，并完成 GGUF F16 与 Q4_K_M 转换和实测。
+项目尚未形成完整语音助手。Whisper、TTS、后端、前端和 Jetson 部署未实现；本地中文文本问答、3207 条数据、最佳 QLoRA Adapter、独立评估、完整 Merged Model 和 GGUF 文件已实际建立。下一阶段进入 Whisper ASR，完成真实中文音频识别、VAD、模型选型和性能评估。
 
 ---
 
@@ -625,6 +608,16 @@ export HF_HUB_DISABLE_XET=1
 .venv-wsl/bin/python inference/chat.py --dtype auto
 .venv-wsl/bin/python scripts/benchmark_qwen.py --dtype auto
 ```
+
+### GGUF 转换与已保存结果复现
+
+```bash
+bash deployment/scripts/prepare_llama_cpp.sh
+bash deployment/scripts/convert_gguf.sh
+.venv-wsl/bin/python scripts/benchmark_gguf.py
+```
+
+这些命令仅用于需要完整复现时；本次第六阶段结果审读和文档收尾没有重新执行基准。
 
 ### Jetson 实机检查
 
