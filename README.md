@@ -7,7 +7,7 @@
 
 EdgeVoice-AI 是面向 NVIDIA Jetson AGX Orin 64GB 的本地中文语音助手项目。目标链路为 USB 麦克风 → VAD → Whisper → Qwen3-1.7B → 中文 TTS → 扬声器，并包含 LoRA/QLoRA 微调、GGUF 量化、FastAPI、PyQt6 和性能评估。
 
-当前处于**第一阶段：环境检查与项目初始化**。Windows/WSL 初始化及实测已完成，Jetson 实机检查待连接；模型推理、训练和语音功能尚未实现。
+当前**第二阶段已完成**：原始 Qwen3-1.7B 已在 WSL RTX 4060 上完成 BF16/FP16、Non-thinking、中文、多轮和长文本实测。下一阶段是中文语音助手数据集；Whisper、TTS、后端、前端和 Jetson 部署尚未实现。
 
 ## 当前实测环境
 
@@ -19,6 +19,27 @@ EdgeVoice-AI 是面向 NVIDIA Jetson AGX Orin 64GB 的本地中文语音助手�
 - Jetson 实机尚未连接，不能声称 JetPack、TensorRT 或音频设备已验证。
 
 详细状态和操作见 [环境文档](docs/03_ENVIRONMENT_SETUP.md)。十五阶段进度、验收对照和后续计划见 [项目开发报告书](docs/PROJECT_DEVELOPMENT_REPORT.md)。
+
+## Qwen3-1.7B 基础模型
+
+- 本地模型：`models/qwen/Qwen3-1.7B/`，权重不进入 Git。
+- 支持 Hugging Face/镜像下载、本地路径、BF16/FP16、流式输出和 Non-thinking 多轮对话。
+- BF16 五条真实用例共生成 838 Token；预热后平均约 **30.54 Token/s**。
+- 预热后 TTFT **0.031–0.185 秒**，生成阶段最大 CUDA 已分配显存约 **3.27 GiB**。
+- FP16 已在 Hugging Face 和 Transformers 离线模式下完成中文问答。
+- 部分长回答达到测试 Token 上限后截断，详见[原始模型评估报告](evaluation/qwen_base_report.md)。
+
+下载与运行：
+
+```bash
+.tools/bin/uv pip install --python .venv-wsl/bin/python -r requirements/inference.txt
+export HF_HUB_DISABLE_XET=1
+.venv-wsl/bin/python scripts/download_qwen.py --endpoint https://hf-mirror.com
+.venv-wsl/bin/python inference/chat.py --dtype auto
+.venv-wsl/bin/python scripts/benchmark_qwen.py --dtype auto
+```
+
+完整参数和实现说明见 [Qwen 基础推理文档](docs/QWEN_BASE_INFERENCE.md)，第三方资产许可证见 [THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md)。
 
 ## 开发规范与持续更新
 

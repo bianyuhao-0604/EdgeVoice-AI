@@ -1,0 +1,29 @@
+# 第三方资产与许可证
+
+## Qwen3-1.7B
+
+- 来源：https://huggingface.co/Qwen/Qwen3-1.7B
+- 用途：原始中文多轮对话和后续 LoRA/QLoRA 微调基座。
+- 本地权重：`models/qwen/Qwen3-1.7B/`，被 Git 忽略。
+- 模型卡声明许可证：Apache-2.0。
+- 许可证链接：https://huggingface.co/Qwen/Qwen3-1.7B/blob/main/LICENSE
+- 模型卡与技术信息：https://hf-mirror.com/Qwen/Qwen3-1.7B/raw/main/README.md
+
+Qwen 权重、模型卡和原始许可证不因本项目 MIT 许可证而改变其原始许可条款。
+
+## 当前主要开源依赖
+
+| 组件 | 用途 | 许可证 |
+|---|---|---|
+| PyTorch | GPU 张量和模型推理 | BSD-3-Clause |
+| Transformers | Qwen3 模型与 Tokenizer | Apache-2.0 |
+| Accelerate | 设备映射和资源加载 | Apache-2.0 |
+| Hugging Face Hub | 模型下载 | Apache-2.0 |
+| Safetensors | 权重读取 | Apache-2.0 |
+| NumPy | 数值计算 | BSD-3-Clause |
+| PyYAML | 配置读取 | MIT |
+| psutil | 系统监控 | BSD-3-Clause |
+| pytest | 自动化测试 | MIT |
+| uv | Python 与包管理 | Apache-2.0 / MIT |
+
+完整版权文本以各组件安装包中的许可证文件为准。后续引入 Whisper、TTS、数据集、llama.cpp 和其他模型时，将在实际引入前补充来源、版本和许可证核验结果。

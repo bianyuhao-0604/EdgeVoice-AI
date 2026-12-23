@@ -1,7 +1,7 @@
 -r base.txt
 
 # Install the CUDA PyTorch wheel with scripts/init_wsl.sh before this file.
-transformers>=4.51,<6.0
+transformers>=4.57,<5.0
 accelerate>=0.34,<2.0
 safetensors>=0.4,<1.0
 huggingface-hub>=0.30,<2.0

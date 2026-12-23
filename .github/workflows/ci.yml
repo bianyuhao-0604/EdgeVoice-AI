@@ -41,6 +41,12 @@ jobs:
       - name: Run unit tests
         run: python -m pytest -q
 
+      - name: Check CLI entry points
+        run: |
+          python inference/chat.py --help
+          python scripts/download_qwen.py --help
+          python scripts/benchmark_qwen.py --help
+
       - name: Run CPU-safe environment check
         run: python scripts/check_environment.py
 

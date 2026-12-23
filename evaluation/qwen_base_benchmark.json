@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "timestamp_utc": "2026-12-23T02:05:02.950016+00:00",
+  "model_id": "Qwen/Qwen3-1.7B",
+  "status": "passed",
+  "load_info": {
+    "model_path": "/mnt/d/Qwen-Voice-Assistant/models/qwen/Qwen3-1.7B",
+    "device": "cuda",
+    "requested_dtype": "bf16",
+    "loaded_precision": "bf16",
+    "load_time_seconds": 169.912295,
+    "gpu_name": "NVIDIA GeForce RTX 4060 Laptop GPU"
+  },
+  "runtime": {
+    "torch": "2.7.1+cu126",
+    "torch_cuda": "12.6",
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "max_context_length": 2048,
+    "temperature": 0.7,
+    "top_p": 0.8
+  },
+  "cases": [
+    {
+      "id": "chinese_basic",
+      "prompt": "用三句话介绍什么是人工智能。",
+      "max_new_tokens": 128,
+      "text": "人工智能是通过计算机系统模拟人类智能行为的技术，能够执行复杂任务并学习经验。它广泛应用于语音识别、图像处理和自主驾驶等领域。人工智能的核心在于通过算法和数据实现对模式的识别和决策。",
+      "metrics": {
+        "prompt_tokens": 46,
+        "generated_tokens": 48,
+        "load_time_seconds": 169.912295,
+        "time_to_first_token_seconds": 2.175453,
+        "generation_seconds": 3.666669,
+        "tokens_per_second": 13.090901,
+        "peak_gpu_memory_bytes": 3468540928
+      }
+    },
+    {
+      "id": "ai_knowledge",
+      "prompt": "什么是机器学习中的过拟合？请给出定义和两种缓解方法。",
+      "max_new_tokens": 192,
+      "text": "在机器学习中，**过拟合**（Overfitting）是指模型在训练数据上表现很好，但在新数据（如测试数据或实际应用数据）上表现差的现象。模型过于复杂，以至于它记住了训练数据的噪声和细节，而未能泛化到新数据。\n\n### 两种缓解过拟合的方法：\n\n1. **正则化（Regularization）**  \n   通过在损失函数中添加惩罚项，限制模型的复杂度。例如，L1正则化（Lasso）通过添加权重的绝对值之和来减少某些特征的权重，L2正则化（Ridge）通过添加权重的平方和来限制权重的大小。\n\n2. **交叉验证（Cross-Validation）**  \n   将数据分成多个子集，轮流使用其中一部分作为训练集，其余作为验证集，以评估模型在不同数据分布下的表现",
+      "metrics": {
+        "prompt_tokens": 55,
+        "generated_tokens": 192,
+        "load_time_seconds": 169.912295,
+        "time_to_first_token_seconds": 0.030911,
+        "generation_seconds": 5.789112,
+        "tokens_per_second": 33.16571,
+        "peak_gpu_memory_bytes": 3486091264
+      }
+    },
+    {
+      "id": "long_generation",
+      "prompt": "请面向初学者介绍卷积神经网络，说明卷积、特征提取和常见应用，组织成三个小节。",
+      "max_new_tokens": 384,
+      "text": "当然可以，以下是面向初学者的卷积神经网络（CNN）介绍，分为三个小节：\n\n---\n\n### 一、卷积（Convolution）\n\n卷积是CNN的核心操作，类似于在图像上滑动一个“滤波器”（也叫卷积核）进行特征提取。卷积核是一个小的矩阵，通过与图像的对应位置相乘并求和，可以检测出图像中的特定特征，例如边缘、纹理或形状。\n\n- **卷积操作**：通过滑动窗口在图像上进行，每次移动一个步长，逐步提取局部特征。\n- **激活函数**：卷积后通常会使用ReLU（Rectified Linear Unit）等激活函数，以增强模型的非线性能力。\n\n---\n\n### 二、特征提取\n\n特征提取是CNN的主要功能，通过多层卷积和池化操作，逐步从原始图像中提取出更高级的特征。\n\n- **卷积层**：用于提取局部特征，如边缘、纹理等。\n- **池化层**（如最大池化）：用于降低特征图的尺寸，减少计算量，增强模型的鲁棒性。\n- **全连接层**：在最后几层中，将提取的特征进行整合，用于分类任务。\n\n---\n\n### 三、常见应用\n\nCNN因其强大的特征提取能力，被广泛应用于多个领域：\n\n- **图像识别**：如人脸识别、物体检测。\n- **图像分类**：如MNIST、CIFAR-10等图像数据集的分类任务。\n- **目标检测**：如YOLO、Faster R-CNN等。\n- **图像分割**：如语义分割（如U-Net）。\n- **视频分析**：用于动作识别、视频分类等。\n\n---\n\n如果你有具体的问题或想了解某个部分的细节",
+      "metrics": {
+        "prompt_tokens": 65,
+        "generated_tokens": 384,
+        "load_time_seconds": 169.912295,
+        "time_to_first_token_seconds": 0.047804,
+        "generation_seconds": 12.062412,
+        "tokens_per_second": 31.834428,
+        "peak_gpu_memory_bytes": 3509264384
+      }
+    }
+  ],
+  "multi_turn": [
+    {
+      "turn": 1,
+      "prompt": "请简要介绍YOLO目标检测算法。",
+      "text": "YOLO（You Only Look Once）是一种高效的单阶段目标检测算法，主要用于实时图像识别任务。其核心特点是将目标检测问题转化为一个直接的回归问题，通过一个统一的网络架构完成目标检测。\n\nYOLO的架构分为以下几个部分：\n\n1. **特征提取**：使用卷积神经网络（CNN）提取图像特征。\n2. **检测头**：在特征图上直接进行检测，输出目标的边界框（bounding box）和类别概率。\n3. **输出层**：将检测结果输出，通常包括边界框的坐标和类别概率。\n\nYOLO的优势在于其速度快、计算资源消耗低，适合实时应用。常见的YOLO版本包括YOLOv3、YOLOv4、YOLOv5等，",
+      "metrics": {
+        "prompt_tokens": 49,
+        "generated_tokens": 160,
+        "load_time_seconds": 169.912295,
+        "time_to_first_token_seconds": 0.184974,
+        "generation_seconds": 5.509287,
+        "tokens_per_second": 29.041868,
+        "peak_gpu_memory_bytes": 3481733120
+      },
+      "history_messages": 3
+    },
+    {
+      "turn": 2,
+      "prompt": "它通常如何预测目标的位置？请承接上一个回答，用两句话说明。",
+      "text": "YOLO通过在特征图上直接预测目标的边界框坐标，结合分类概率来确定目标的位置。它利用卷积神经网络提取特征，并通过检测头输出目标的边界框和类别概率，实现对图像中物体的实时检测。",
+      "metrics": {
+        "prompt_tokens": 237,
+        "generated_tokens": 54,
+        "load_time_seconds": 169.912295,
+        "time_to_first_token_seconds": 0.126256,
+        "generation_seconds": 1.91988,
+        "tokens_per_second": 28.126759,
+        "peak_gpu_memory_bytes": 3491142144
+      },
+      "history_messages": 5
+    }
+  ]
+}
