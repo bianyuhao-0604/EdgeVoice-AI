@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "status": "passed",
+  "qwen_load": {
+    "model_path": "/mnt/d/Qwen-Voice-Assistant/models/merged",
+    "device": "cuda",
+    "requested_dtype": "bf16",
+    "loaded_precision": "bf16",
+    "load_time_seconds": 216.863248,
+    "gpu_name": "NVIDIA GeForce RTX 4060 Laptop GPU"
+  },
+  "turns": [
+    {
+      "status": "completed",
+      "turn_index": 1,
+      "wall_seconds": 17.64068,
+      "recognized_text": "请用一句话说明什么事过你和。",
+      "answer_text": "过你是指在你的生活中，你经历了哪些重要的事件或变化。",
+      "transcription": {
+        "text": "请用一句话说明什么事过你和。",
+        "audio_seconds": 3.65,
+        "wall_seconds": 8.937222,
+        "real_time_factor": 2.448554
+      },
+      "generation": {
+        "text": "过你是指在你的生活中，你经历了哪些重要的事件或变化。",
+        "metrics": {
+          "prompt_tokens": 48,
+          "generated_tokens": 16,
+          "load_time_seconds": 216.863248,
+          "time_to_first_token_seconds": 2.11471,
+          "generation_seconds": 2.59448,
+          "tokens_per_second": 6.166938,
+          "peak_gpu_memory_bytes": 3465098752
+        }
+      },
+      "synthesis": {
+        "output_path": "/mnt/d/Qwen-Voice-Assistant/logs/assistant/turn-001.wav",
+        "sample_rate": 44100,
+        "audio_seconds": 4.376961,
+        "wall_seconds": 1.406559,
+        "real_time_factor": 0.321355,
+        "samples": 193024
+      },
+      "error_stage": null,
+      "error": null
+    },
+    {
+      "status": "completed",
+      "turn_index": 2,
+      "wall_seconds": 17.515736,
+      "recognized_text": "它会导致什么问题?",
+      "answer_text": "过你可能会带来情绪上的困扰、压力和焦虑，需要学会处理和调节自己的情绪。",
+      "transcription": {
+        "text": "它会导致什么问题?",
+        "audio_seconds": 2.565,
+        "wall_seconds": 10.129834,
+        "real_time_factor": 3.949253
+      },
+      "generation": {
+        "text": "过你可能会带来情绪上的困扰、压力和焦虑，需要学会处理和调节自己的情绪。",
+        "metrics": {
+          "prompt_tokens": 78,
+          "generated_tokens": 21,
+          "load_time_seconds": 216.863248,
+          "time_to_first_token_seconds": 0.508124,
+          "generation_seconds": 1.08756,
+          "tokens_per_second": 19.309284,
+          "peak_gpu_memory_bytes": 3469115392
+        }
+      },
+      "synthesis": {
+        "output_path": "/mnt/d/Qwen-Voice-Assistant/logs/assistant/turn-002.wav",
+        "sample_rate": 44100,
+        "audio_seconds": 6.176508,
+        "wall_seconds": 1.90941,
+        "real_time_factor": 0.309141,
+        "samples": 272384
+      },
+      "error_stage": null,
+      "error": null
+    }
+  ],
+  "session_path": "/mnt/d/Qwen-Voice-Assistant/logs/assistant/session.json"
+}

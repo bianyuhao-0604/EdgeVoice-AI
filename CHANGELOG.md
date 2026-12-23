@@ -41,6 +41,8 @@
 - 固定 Melo TTS 模型归档，增加 Range 下载、SHA-256、安全解压和模型目录校验。
 - 增加 sherpa-onnx 中英文合成、44.1 kHz PCM16 WAV、TTS CLI 和性能基准。
 - 增加 16 kHz 重采样回读、Whisper CER、中文/混合术语/数字案例和质量限制。
+- 增加 VoiceAssistant 状态编排、ASR → Qwen → TTS 多轮 CLI 和整轮性能结果。
+- 增加生成中断的待回答轮次回滚、空识别/生成/TTS 异常处理和会话保存恢复。
 
 ### Verified
 
@@ -59,12 +61,13 @@
 - F16/Q4_K_M GGUF v3 文件已生成并校验，Q4 大小减少 67.876343%。
 - WSL CPU 8 threads 的 Q4 `tg64` 为 34.57 ± 0.67 t/s；三组中文生成约 32.7–34.2 Token/s。
 - 163 条独立测试回答上 Q4 PPL 增幅为 3.207333%；中文指令遵循失败与技术表述简化已公开。
-- Windows/WSL 各 119 项测试及 43 个子测试通过，覆盖 Whisper、Melo 资产、TTS、重采样、CLI、JSON、VAD/GPU 和 CER。
+- Windows/WSL 各 129 项测试及 43 个子测试通过，覆盖 Whisper、Melo、多轮会话、打断、重采样、CLI、JSON、VAD/GPU 和 CER。
 - Small 宏平均 CER 为 0.183824；Windows CUDA/CPU 总 RTF 分别为 0.319710 和 0.776214，WSL CPU 为 2.633399。
 - Windows CUDA whisper-cli 真实识别及 `nvidia-smi --query-compute-apps` 进程证据已验证；静音无文本。
 - UM10 Windows 手动真实人声识别成功，wall 1.448562 秒、RTF 0.144856；Python/LoRA 术语错误已保留，sounddevice 直采仍需调整。
 - Windows/WSL Melo 中文合成通过，输出非静音 44.1 kHz 单声道 PCM16；三案例总 RTF 0.329321。
 - Whisper 回读已执行：基础中文 CER 0.071429、数字 0.153846、混合术语 0.750000，术语失真已公开。
+- 真实双轮“机器学习/实际应用”语音问答通过，两轮均生成 WAV；一次 ASR 偏题结果单独保留。
 
 ### Pending
 

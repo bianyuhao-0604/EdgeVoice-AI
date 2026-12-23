@@ -1,6 +1,6 @@
 # EdgeVoice-AI 新会话项目交接
 
-最后更新：2026-12-23（第八阶段已发布，第九阶段多轮对话管理待实施）
+最后更新：2026-12-23（第九阶段多轮对话管理已完成实测，发布收尾中）
 
 ## 1. 新会话首先做什么
 
@@ -8,7 +8,7 @@
 2. 第七阶段 whisper.cpp、Silero VAD、中文 ASR CLI、CPU/CUDA 基准和 Small 选型已完成，不要重复下载模型或重跑既有基准。
 3. 完整 CUDA 结果为 `evaluation/whisper_asr_results.json`，Windows/WSL CPU 结果和评估报告均已保存；最终双环境各 `102 passed, 40 subtests passed`。
 4. UM10 Windows 手动真实人声已由 Small + CUDA + VAD 成功识别，证据为 `evaluation/whisper_um10_result.json`；sounddevice 直采仍需调整。
-5. 第八阶段里程碑 `61b7a15` 已推送，CI #13 成功；下一阶段是第九阶段多轮对话管理。
+5. 第九阶段真实双轮会话与异常处理已完成，当前进行最终文档、测试、提交推送和 CI；之后进入第十阶段 FastAPI。
 
 ## 2. 项目目标与长期规则
 
@@ -31,6 +31,7 @@
 最近提交：
 
 ```text
+ac14e0b feat: add multi-turn voice assistant orchestration # 本地，待里程碑推送
 61b7a15 feat: add verified Chinese TTS milestone     # CI #13 passed
 454b821 feat: add Melo TTS CLI and benchmark
 596720f feat: add local Melo speech synthesis
@@ -245,7 +246,17 @@ Q4 大小降低 67.876343%，同时 CPU tg64 从 14.14 提升至 34.57 t/s；PPL
 - 模型、WAV 和日志不进入 Git；Jetson、扬声器、连续播放和主观听音未验证。
 - 下一阶段是第九阶段多轮对话管理，连接 ASR → Qwen → TTS 并处理打断和会话状态。
 
-## 9. 常用命令
+## 9. 第九阶段多轮对话管理
+
+- `VoiceAssistant` 统一 ASR、Conversation Manager、Merged Qwen 和 Melo TTS，记录状态、异常和整轮 wall。
+- 空识别不写历史；生成中断/失败移除待回答轮次；TTS 失败保留文字回答；支持清空和保存恢复。
+- 真实“机器学习/实际应用”双轮正确承接并生成两个 WAV，整轮 wall 为 18.021430 和 20.191846 秒。
+- 结果：`evaluation/voice_assistant_results.json`、`evaluation/voice_assistant_report.md`；文档：`docs/11_CONVERSATION.md`。
+- `evaluation/voice_assistant_asr_failure.json` 单独保留一次 ASR 偏题，不得用成功案例覆盖。
+- 真实硬件打断、播放、更多真实人声和 Jetson 整链路未验证。
+- 下一阶段是第十阶段 FastAPI 后端，复用 VoiceAssistant 提供任务化语音会话服务。
+
+## 10. 常用命令
 
 测试：
 
@@ -254,7 +265,7 @@ Q4 大小降低 67.876343%，同时 CPU tg64 从 14.14 提升至 34.57 t/s；PPL
 wsl.exe -d Ubuntu -- bash -lc 'cd /mnt/d/Qwen-Voice-Assistant && .venv-wsl/bin/python -m pytest -q'
 ```
 
-当前测试规模：119 项 + 43 个子测试（37 个数据质量回归、3 个录音时长边界、3 个 TTS 参数边界）。Windows/WSL 第八阶段最终完整测试均已通过；CI 不需要模型、音频设备或 CUDA。
+当前测试规模：129 项 + 43 个子测试（37 个数据质量回归、3 个录音时长边界、3 个 TTS 参数边界）。Windows/WSL 第九阶段最终完整测试均已通过；CI 不需要模型、音频设备或 CUDA。
 
 GGUF 准备与转换：
 

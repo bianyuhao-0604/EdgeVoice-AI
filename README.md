@@ -7,7 +7,7 @@
 
 EdgeVoice-AI 是面向 NVIDIA Jetson AGX Orin 64GB 的本地中文语音助手项目。目标链路为 USB 麦克风 → VAD → Whisper → Qwen3-1.7B → 中文 TTS → 扬声器，并包含 LoRA/QLoRA 微调、GGUF 量化、FastAPI、PyQt6 和性能评估。
 
-当前**第八阶段中文 TTS 已完成 Windows/WSL 实测**：sherpa-onnx Melo 中英文模型、离线 CLI、PCM16 WAV、性能基准和 Whisper 回读均已实现。基础中文回读较好，混合术语失真明显，不能只按 RTF 判断可用性。下一阶段是多轮对话管理；后端、前端和 Jetson 部署尚未实现。
+当前**第九阶段多轮对话管理已完成真实双轮验证**：ASR → Conversation Manager → Merged Qwen → Melo TTS 链路、会话保存、打断和异常处理均已实现。连续“机器学习/实际应用”问题正确承接并生成两轮 WAV；另保留一次 ASR 偏题证据。下一阶段是 FastAPI 后端；前端和 Jetson 部署尚未实现。
 
 ## 当前实测环境
 
@@ -113,6 +113,15 @@ export HF_HUB_DISABLE_XET=1
 - 基础中文回读 CER 0.071429，数字案例 0.153846；混合术语案例 CER **0.750000**，存在明显发音/回读失真，未宣称自然度或术语可用性通过。
 - 模型、生成 WAV 和日志不进入 Git；Jetson、扬声器、连续播放和完整语音问答仍待验证。
 - 详见 [中文 TTS 文档](docs/10_CHINESE_TTS.md)、[评估报告](evaluation/tts_report.md) 和 [结构化结果](evaluation/tts_results.json)。
+
+## 多轮语音对话管理
+
+- `VoiceAssistant` 统一 ASR、Conversation Manager、Merged Qwen 和 Melo TTS，记录整轮 wall、识别、回答、合成和错误阶段。
+- 空识别不进入历史；生成中断/失败移除待回答轮次；TTS 失败保留文字回答；支持会话清空、保存和恢复。
+- 真实连续问题“机器学习”→“实际应用”正确承接，两个回答均生成非静音 44.1 kHz PCM16。
+- 两轮整轮 wall 分别为 18.021430 和 20.191846 秒，Qwen 冷加载 197.251649 秒单独记录。
+- 一次“过拟合”ASR 误识别导致偏题的原始结果也公开，未用成功案例覆盖。
+- 详见 [多轮对话文档](docs/11_CONVERSATION.md)、[评估报告](evaluation/voice_assistant_report.md)、[成功结果](evaluation/voice_assistant_results.json) 和 [ASR 失败证据](evaluation/voice_assistant_asr_failure.json)。
 
 ## 开发规范与持续更新
 

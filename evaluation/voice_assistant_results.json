@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "status": "passed",
+  "qwen_load": {
+    "model_path": "/mnt/d/Qwen-Voice-Assistant/models/merged",
+    "device": "cuda",
+    "requested_dtype": "bf16",
+    "loaded_precision": "bf16",
+    "load_time_seconds": 197.251649,
+    "gpu_name": "NVIDIA GeForce RTX 4060 Laptop GPU"
+  },
+  "turns": [
+    {
+      "status": "completed",
+      "turn_index": 1,
+      "wall_seconds": 18.02143,
+      "recognized_text": "请用一句话说明什么是机器学习。",
+      "answer_text": "机器学习是一种通过数据训练模型，使计算机能够自动学习并改进性能的技术。",
+      "transcription": {
+        "text": "请用一句话说明什么是机器学习。",
+        "audio_seconds": 4.323375,
+        "wall_seconds": 8.206223,
+        "real_time_factor": 1.898106
+      },
+      "generation": {
+        "text": "机器学习是一种通过数据训练模型，使计算机能够自动学习并改进性能的技术。",
+        "metrics": {
+          "prompt_tokens": 47,
+          "generated_tokens": 19,
+          "load_time_seconds": 197.251649,
+          "time_to_first_token_seconds": 1.478481,
+          "generation_seconds": 2.03296,
+          "tokens_per_second": 9.345979,
+          "peak_gpu_memory_bytes": 3465329664
+        }
+      },
+      "synthesis": {
+        "output_path": "/mnt/d/Qwen-Voice-Assistant/logs/assistant/turn-001.wav",
+        "sample_rate": 44100,
+        "audio_seconds": 6.246168,
+        "wall_seconds": 2.027645,
+        "real_time_factor": 0.324622,
+        "samples": 275456
+      },
+      "error_stage": null,
+      "error": null
+    },
+    {
+      "status": "completed",
+      "turn_index": 2,
+      "wall_seconds": 20.191846,
+      "recognized_text": "它有哪些实际应用?",
+      "answer_text": "机器学习在图像识别、自然语言处理、推荐系统、金融预测、医疗诊断等领域有广泛应用。",
+      "transcription": {
+        "text": "它有哪些实际应用?",
+        "audio_seconds": 2.82325,
+        "wall_seconds": 12.180818,
+        "real_time_factor": 4.314467
+      },
+      "generation": {
+        "text": "机器学习在图像识别、自然语言处理、推荐系统、金融预测、医疗诊断等领域有广泛应用。",
+        "metrics": {
+          "prompt_tokens": 80,
+          "generated_tokens": 23,
+          "load_time_seconds": 197.251649,
+          "time_to_first_token_seconds": 0.043278,
+          "generation_seconds": 0.647087,
+          "tokens_per_second": 35.543901,
+          "peak_gpu_memory_bytes": 3469574144
+        }
+      },
+      "synthesis": {
+        "output_path": "/mnt/d/Qwen-Voice-Assistant/logs/assistant/turn-002.wav",
+        "sample_rate": 44100,
+        "audio_seconds": 6.854558,
+        "wall_seconds": 2.313947,
+        "real_time_factor": 0.337578,
+        "samples": 302286
+      },
+      "error_stage": null,
+      "error": null
+    }
+  ],
+  "session_path": "logs/assistant/ml-session.json"
+}

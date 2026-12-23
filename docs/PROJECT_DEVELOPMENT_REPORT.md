@@ -6,10 +6,10 @@
 | 项目根目录 | `D:\Qwen-Voice-Assistant` |
 | GitHub 仓库 | https://github.com/bianyuhao-0604/EdgeVoice-AI |
 | 报告类型 | 阶段性完整开发报告 |
-| 文档版本 | v0.8 |
+| 文档版本 | v0.9 |
 | 报告日期 | 2026-12-23 |
-| 当前开发阶段 | 第八阶段：Melo 中英文 TTS、WAV、性能与 Whisper 回读已完成 |
-| 总体状态 | 文本 LLM、GGUF、ASR 和离线 TTS 已运行；混合术语质量、应用系统与完整语音链路待完善 |
+| 当前开发阶段 | 第九阶段：多轮语音对话管理与真实 ASR → Qwen → TTS 链路已完成 |
+| 总体状态 | 本地双轮语音问答已运行；FastAPI、前端、硬件打断和 Jetson 整链路待验证 |
 
 ---
 
@@ -32,6 +32,8 @@ EdgeVoice-AI 的目标是构建一套可在 NVIDIA Jetson AGX Orin 64GB Develope
 第七阶段固定 whisper.cpp b5907，完成多语言 Tiny/Base/Small、Silero VAD、16 kHz PCM16、文件/麦克风 CLI、JSON 结果和中文 CER/RTF 基准。Small 宏平均 CER 为 0.183824，Windows CUDA/CPU 总 RTF 分别为 0.319710 和 0.776214，WSL CPU 为 2.633399；CUDA 进程已通过 `nvidia-smi --query-compute-apps` 捕获。模型对比使用本机中文系统语音，补充的 UM10 Windows 手动真实人声也已识别成功，RTF 0.144856；sounddevice 直采仍需调整。详见 `docs/09_WHISPER_ASR.md`、`evaluation/whisper_asr_report.md` 和 `evaluation/whisper_um10_result.json`。
 
 第八阶段采用 sherpa-onnx + `vits-melo-tts-zh_en`，实现固定模型下载、离线合成、44.1 kHz PCM16 CLI 和三案例基准。总音频 12.493333 秒、wall 4.114318 秒、RTF 0.329321；基础中文回读 CER 0.071429，混合术语回读 CER 达 0.750000，明确保留术语失真限制。Windows/WSL 均有真实 WAV，Jetson 与播放链路未验证。详见 `docs/10_CHINESE_TTS.md` 和 `evaluation/tts_report.md`。
+
+第九阶段新增 `VoiceAssistant`，统一 ASR、Conversation Manager、Merged Qwen 和 Melo TTS，支持空识别、生成中断/失败回滚、TTS 失败保留文本和会话保存。真实“机器学习/实际应用”双轮正确承接并生成 WAV，整轮 wall 分别为 18.021430 和 20.191846 秒；另一次“过拟合”ASR 偏题证据单独保留。详见 `docs/11_CONVERSATION.md` 和 `evaluation/voice_assistant_report.md`。
 
 FastAPI、PyQt6 和 Jetson 部署尚未开展。Jetson 的 JetPack R36.4.7、TensorRT 10.3.0、USB 麦克风和扬声器信息来自项目目标环境描述，尚未通过实机脚本核验。
 
@@ -212,15 +214,15 @@ Windows 全局 CPU PyTorch 未被修改。项目使用 `.venv-windows` 完成配
 | 6 | GGUF 转换与 Q4_K_M 量化 | **已完成，WSL CPU 实测通过** | F16/Q4 文件、中文生成、llama-bench、PPL 和质量审读均已保存 |
 | 7 | Whisper ASR | **文件识别与 CPU/CUDA 评估已完成** | 默认 Small；UM10 手动真实人声通过；sounddevice 直采待调整 |
 | 8 | 中文 TTS | **Windows/WSL 文件合成与回读完成** | Melo 默认 CPU；混合术语失真和 Jetson 部署待处理 |
-| 9 | 多轮对话管理 | **进行中，基础版已实现** | 多轮、Token 裁剪、清空、保存恢复；中断和完整会话策略待扩展 |
+| 9 | 多轮对话管理 | **真实双轮链路已完成** | ASR → Qwen → TTS、打断、异常回滚和会话保存已验证 |
 | 10 | FastAPI 后端 | 未开始 | `backend/` 为占位目录 |
 | 11 | PyQt6 前端 | 未开始 | `frontend/` 为占位目录 |
 | 12 | Jetson 部署 | 未开始 | 仅健康检查脚本已准备 |
 | 13 | 性能优化与评估 | **进行中** | Qwen、GGUF 和 Whisper CPU/CUDA 指标已测；更多真实人声、TTS 混合术语/整链路和 Jetson 未测 |
-| 14 | 自动化测试 | **进行中** | 当前 119 项测试及 43 个子测试覆盖环境、数据、训练、评估、GGUF、ASR 与 TTS |
+| 14 | 自动化测试 | **进行中** | 当前 129 项测试及 43 个子测试覆盖环境、数据、训练、评估、GGUF、ASR、TTS 与多轮会话 |
 | 15 | 文档与 GitHub 交付 | **进行中** | 公开仓库、README、环境文档和本报告已建立，持续完善 |
 
-当前最直接的下一阶段是第九阶段多轮对话管理。需要统一 ASR 识别文本、Conversation Manager、GGUF/Qwen 推理和 TTS 回答，补充打断、会话状态与完整链路测试。
+当前最直接的下一阶段是第十阶段 FastAPI 后端。需要复用 VoiceAssistant 提供文本/语音请求、状态事件、会话清空、中断和结果查询，避免在 Web 层复制会话规则。
 
 ---
 
@@ -377,6 +379,16 @@ BF16 冷加载 169.912295 秒，五条用例共生成 838 Token；排除首次�
 - 回读显示基础中文 CER 0.071429、数字 0.153846、混合术语 0.750000，术语失真明确限制当前可用性结论。
 - Jetson、扬声器、连续播放和主观听音不在已完成证据范围内。
 
+### 6.10 第九阶段新增实现
+
+- `ConversationManager.discard_pending()` 移除生成中断或失败的未回答轮次，保持后续会话可用。
+- `VoiceAssistant` 编排 ASR、Conversation Manager、Merged Qwen 和 Melo TTS，管理状态、打断、异常和整轮 wall。
+- `voice/voice_chat.py` 一次加载 Qwen，顺序处理多个 WAV，保存会话和结构化结果。
+- 空识别不写历史；生成异常回滚；TTS 异常保留文字回答；活动轮次禁止清空/保存。
+- 真实“机器学习/实际应用”双轮正确承接并生成两个非静音 WAV，整轮 wall 为 18.021430 和 20.191846 秒。
+- 一次 ASR 将“过拟合”误识别并导致偏题的证据单独保存，不用成功案例覆盖。
+- 真实硬件打断、播放和 Jetson 整链路仍待验证。
+
 ---
 
 ## 7. 测试与验证证据
@@ -387,17 +399,17 @@ Windows：
 
 ```text
 命令：.venv-windows/Scripts/python.exe -m pytest -q
-结果：119 passed, 43 subtests passed
+结果：129 passed, 43 subtests passed
 ```
 
 WSL：
 
 ```text
 命令：.venv-wsl/bin/python -m pytest -q
-结果：119 passed, 43 subtests passed
+结果：129 passed, 43 subtests passed
 ```
 
-这里共有 119 个不同测试用例及 43 个子测试，分别在 Windows 和 WSL 执行通过。测试覆盖环境、模型、数据、训练、评估、合并、GGUF、Whisper、TTS 资产、Fake 合成、重采样、CLI、JSON、VAD/GPU 和 CER；其中 37 个是数据质量回归子测试，3 个是录音时长边界子测试，3 个是 TTS 参数边界子测试。
+这里共有 129 个不同测试用例及 43 个子测试，分别在 Windows 和 WSL 执行通过。测试覆盖环境、模型、数据、训练、评估、合并、GGUF、Whisper、TTS 资产、Fake 合成、重采样、CLI、JSON、VAD/GPU 和 CER；其中 37 个是数据质量回归子测试，3 个是录音时长边界子测试，3 个是 TTS 参数边界子测试。
 
 ### 7.2 实际 CUDA 验证
 
@@ -423,7 +435,7 @@ WSL 最终环境报告记录：
 
 - Windows 初始化脚本重复执行成功。
 - WSL 初始化脚本重复执行成功。
-- Windows/WSL 的 119 项测试及 43 个子测试均通过。
+- Windows/WSL 的 129 项测试及 43 个子测试均通过。
 - 原始 Qwen3-1.7B 的 BF16 中文、AI、多轮、长文本基准通过。
 - FP16 在 `HF_HUB_OFFLINE=1` 和 `TRANSFORMERS_OFFLINE=1` 下完成本地问答。
 - F16/Q4 GGUF v3、文件大小和 SHA-256 已验证，Q4 相比 F16 大小减少 67.876343%。
@@ -432,6 +444,7 @@ WSL 最终环境报告记录：
 - `nvidia-smi --query-compute-apps` 在实际识别期间捕获到 CUDA whisper-cli；静音样本无文本。
 - UM10 Windows 手动真实人声已由 Small + CUDA + VAD 识别成功，wall 1.448562 秒、RTF 0.144856；sounddevice 直采仍需调整。
 - Melo 在 Windows/WSL 均生成非静音 44.1 kHz PCM16；三案例总 RTF 0.329321，混合术语回读 CER 0.750000 已保留。
+- 真实双轮“机器学习/实际应用”ASR → Qwen → TTS 已通过，两个回答均生成 WAV；一次 ASR 偏题证据单独保存。
 - `scripts/init_wsl.sh`、llama.cpp 准备/转换脚本和 Jetson 健康检查/CUDA 构建脚本的 `bash -n` 检查通过。
 - `scripts/init_windows.ps1` 的 PowerShell 语法解析通过。
 - 配置不存在时检查器返回码 2。
@@ -491,7 +504,7 @@ D:\Qwen-Voice-Assistant\
 ├── models\                  本地权重与 GGUF（Git 忽略）
 ├── requirements\            base/windows/inference/training/gguf/voice/jetson
 ├── scripts\                 下载、检查、数据、绘图、Qwen/GGUF 基准
-├── tests\                   119 项测试与 43 个子测试
+├── tests\                   129 项测试与 43 个子测试
 ├── training\                QLoRA、评估、合并与训练配置
 ├── voice\                   Whisper ASR、Melo TTS、VAD 与音频
 ├── backend\                 后续 FastAPI
@@ -521,7 +534,7 @@ D:\Qwen-Voice-Assistant\
 | 中文 TTS 生成语音 | **Windows/WSL 实测通过** | Melo 生成非静音 44.1 kHz PCM16；混合术语回读失真已公开 |
 | USB 麦克风采集 | **UM10 手动录音通过** | Windows 手动 WAV 已识别；sounddevice 直采和 Jetson 设备仍待验证 |
 | 扬声器播放 | 未开始 | 待硬件测试 |
-| 多轮连续对话 | **文本模式实测通过** | 两轮 YOLO 对话正确承接上下文；语音连续对话待开发 |
+| 多轮连续对话 | **真实双轮语音链路通过** | “机器学习/实际应用”正确承接并生成两轮 WAV；另保留 ASR 偏题证据 |
 | FastAPI 正常运行 | 未开始 | 后端未实现 |
 | PyQt6 正常运行 | 未开始 | 前端未实现 |
 | 断网语音问答 | 未开始 | 完整链路未形成 |
@@ -562,18 +575,18 @@ Q4_K_M 显著降低模型大小并提高本次 WSL CPU 吞吐量，但 PPL 上�
 
 ## 12. 后续开发计划
 
-### 12.1 第九阶段：多轮对话管理
+### 12.1 第十阶段：FastAPI 后端
 
 下一开发迭代按以下顺序执行：
 
-1. 扩展 Conversation Manager 的语音输入、回答状态、打断和会话生命周期，保持既有文本多轮与保存恢复兼容。
-2. 将 UM10/Whisper 识别文本接入 Qwen 对话，将回答接入 Melo TTS，明确各模块同步/异步边界。
-3. 使用固定文本和真实 WAV 验证 ASR → Conversation Manager → Qwen → TTS 链路，保存中间文本与性能指标。
-4. 处理空识别、模型失败、用户打断、清空会话和异常恢复，不以 Mock 结果替代真实硬件验收。
-5. 改进 TTS 混合术语文本规范化，继续评估 sounddevice 直采和播放设备。
+1. 建立 FastAPI 应用、配置、健康检查和结构化错误响应，保持模型依赖延迟加载。
+2. 复用 VoiceAssistant 提供文本/语音请求、会话状态、清空、中断、保存和结果查询。
+3. 通过后台任务或线程隔离耗时模型调用，避免阻塞事件循环；定义任务 ID 和状态事件。
+4. 使用 FastAPI TestClient/Fake 模型测试正常、空识别、中断、并发和异常路径，再执行真实服务调用。
+5. 明确音频上传格式、大小限制、资源清理和模型/WAV/日志资产边界。
 6. 更新文档、运行 Windows/WSL 全量测试并核验 GitHub Actions。
 
-第八阶段 Melo 文件合成与回读结果已经保存，后续不重复下载既有模型或重跑基准；混合术语质量与 Jetson 部署分别跟踪。
+第九阶段真实双轮语音链路已经保存，后续不重复下载模型或重跑基准；真实硬件打断和 Jetson 部署分别验证。
 
 ### 12.2 后续阶段顺序
 
@@ -597,7 +610,7 @@ Q4_K_M 显著降低模型大小并提高本次 WSL CPU 吞吐量，但 PPL 上�
 
 EdgeVoice-AI 已具备可复现的 Windows/WSL 开发基础、真实运行的 Qwen3-1.7B、完整 GGUF 量化证据和本地 Whisper ASR。项目已完成 QLoRA 训练评估、完整权重合并、F16/Q4_K_M 对比，以及 whisper.cpp Tiny/Base/Small 的 Windows/WSL CPU 和 Windows CUDA 评估；Small 已按 CER 选型。
 
-项目已具备本地文本 LLM、GGUF、Whisper ASR 和 Melo TTS 的独立模块证据，但尚未形成完整语音助手。后端、前端和 Jetson 部署未实现；UM10 手动真实人声已验证，sounddevice 直采仍需调整，TTS 混合术语回读失真明显。下一阶段进入多轮对话管理，连接各模块并补充异常、打断和整链路验收。
+项目已具备本地文本 LLM、GGUF、Whisper ASR、Melo TTS 和真实双轮语音对话链路。后端、前端和 Jetson 部署未实现；UM10 手动真实人声已验证，sounddevice 直采仍需调整，TTS 混合术语回读失真明显，ASR 偏题证据已公开。下一阶段进入 FastAPI 后端，复用 VoiceAssistant 提供任务化语音会话服务。
 
 ---
 
@@ -669,6 +682,19 @@ WSL 使用 `bash deployment/scripts/prepare_whisper_cpp.sh`，并向 ASR/基准�
 ```
 
 WSL 使用 `.tools/bin/uv pip install --python .venv-wsl/bin/python -r requirements/voice.txt` 安装依赖，并通过 `scripts/download_tts.py --skip-download` 复用归档。原始 WAV 和回读副本保存在被 Git 忽略的 `logs/tts/`。
+
+### 多轮语音对话
+
+```bash
+.venv-wsl/bin/python voice/voice_chat.py \
+  --audio logs/asr/dialogue-ml-01.wav \
+  --audio logs/asr/dialogue-ml-02.wav \
+  --whisper-cpu \
+  --session logs/assistant/ml-session.json \
+  --report evaluation/voice_assistant_results.json
+```
+
+Qwen 默认加载 `models/merged/`，多个 `--audio` 在同一进程中复用模型和会话；添加 `--resume` 可恢复会话。
 
 ### Jetson 实机检查
 
