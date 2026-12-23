@@ -72,4 +72,15 @@ llama.cpp 上游代码、预编译二进制和动态库保留其原始许可与�
 - soundfile 来源：https://github.com/bastibe/python-soundfile ，许可证为 BSD-3-Clause；其 libsndfile 组件使用 LGPL 许可。
 - 模型、生成 WAV 和运行日志不进入 Git，原始模型与组件许可证不随本项目 MIT 许可证改变。
 
+## Web API 依赖
+
+- FastAPI： https://github.com/fastapi/fastapi ，MIT。
+- Uvicorn： https://github.com/encode/uvicorn ，BSD-3-Clause。
+- Pydantic： https://github.com/pydantic/pydantic ，MIT。
+- Starlette： https://github.com/encode/starlette ，BSD-3-Clause。
+- HTTPX2： https://github.com/encode/httpx ，BSD-3-Clause。
+- python-multipart： https://github.com/Kludex/python-multipart ，Apache-2.0。
+
+这些依赖仅用于 API 服务与测试，不改变模型、音频或生成内容的原始许可。
+
 后续引入其他数据集和模型时，将在实际引入前补充来源、版本和许可证核验结果。

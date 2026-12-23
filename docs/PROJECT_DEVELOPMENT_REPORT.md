@@ -6,10 +6,10 @@
 | 项目根目录 | `D:\Qwen-Voice-Assistant` |
 | GitHub 仓库 | https://github.com/bianyuhao-0604/EdgeVoice-AI |
 | 报告类型 | 阶段性完整开发报告 |
-| 文档版本 | v0.9 |
+| 文档版本 | v0.10 |
 | 报告日期 | 2026-12-23 |
-| 当前开发阶段 | 第九阶段：多轮语音对话管理与真实 ASR → Qwen → TTS 链路已完成 |
-| 总体状态 | 本地双轮语音问答已运行；FastAPI、前端、硬件打断和 Jetson 整链路待验证 |
+| 当前开发阶段 | 第十阶段：FastAPI 后端与真实文本/WAV HTTP 验证已完成 |
+| 总体状态 | 本地语音会话 API 已运行；PyQt6、硬件打断和 Jetson 整链路待验证 |
 
 ---
 
@@ -35,7 +35,9 @@ EdgeVoice-AI 的目标是构建一套可在 NVIDIA Jetson AGX Orin 64GB Develope
 
 第九阶段新增 `VoiceAssistant`，统一 ASR、Conversation Manager、Merged Qwen 和 Melo TTS，支持空识别、生成中断/失败回滚、TTS 失败保留文本和会话保存。真实“机器学习/实际应用”双轮正确承接并生成 WAV，整轮 wall 分别为 18.021430 和 20.191846 秒；另一次“过拟合”ASR 偏题证据单独保留。详见 `docs/11_CONVERSATION.md` 和 `evaluation/voice_assistant_report.md`。
 
-FastAPI、PyQt6 和 Jetson 部署尚未开展。Jetson 的 JetPack R36.4.7、TensorRT 10.3.0、USB 麦克风和扬声器信息来自项目目标环境描述，尚未通过实机脚本核验。
+第十阶段新增 FastAPI 与 TaskManager，提供文本/WAV 后台任务、状态查询、中断、会话和安全音频下载。真实 Uvicorn 文本与 WAV 连续请求均完成，第二轮承接机器学习主题，`/api/audio/turn-002.wav` 返回 200 和有效 RIFF；Qwen 冷加载 220.833964 秒，第二轮整轮 wall 18.839665 秒。详见 `docs/12_FASTAPI.md` 和 `evaluation/backend_report.md`。
+
+PyQt6 和 Jetson 部署尚未开展。Jetson 的 JetPack R36.4.7、TensorRT 10.3.0、USB 麦克风和扬声器信息来自项目目标环境描述，尚未通过实机脚本核验。
 
 因此，本报告是覆盖总体设计和当前实施证据的阶段性报告，不是最终验收报告。
 
@@ -141,7 +143,7 @@ llama.cpp CUDA Backend on Jetson AGX Orin
 | Jetson LLM | llama.cpp CUDA、GGUF Q4_K_M | F16/Q4 与 WSL CPU 基准完成；Jetson CUDA 待实测 |
 | ASR | whisper.cpp、Whisper Tiny/Base/Small、Silero VAD | 文件识别与 CPU/CUDA 评估完成，默认 Small；UM10 手动录音通过，直采待调整 |
 | TTS | sherpa-onnx、vits-melo-tts-zh_en | Windows/WSL 文件合成与回读完成；混合术语和 Jetson 待验证 |
-| 后端 | FastAPI、Uvicorn、WebSocket、Pydantic、Asyncio | 未开始 |
+| 后端 | FastAPI、Uvicorn、Pydantic、Asyncio | 真实文本/WAV HTTP 验证完成；公网与多用户待实现 |
 | 前端 | PyQt6、QThread/异步 WebSocket | 未开始 |
 | 测试 | pytest、Mock/Fake、实机测试 | 第一阶段已执行 |
 | 文档 | Markdown、架构图、性能报告 | 初始文档已建立 |
@@ -215,14 +217,14 @@ Windows 全局 CPU PyTorch 未被修改。项目使用 `.venv-windows` 完成配
 | 7 | Whisper ASR | **文件识别与 CPU/CUDA 评估已完成** | 默认 Small；UM10 手动真实人声通过；sounddevice 直采待调整 |
 | 8 | 中文 TTS | **Windows/WSL 文件合成与回读完成** | Melo 默认 CPU；混合术语失真和 Jetson 部署待处理 |
 | 9 | 多轮对话管理 | **真实双轮链路已完成** | ASR → Qwen → TTS、打断、异常回滚和会话保存已验证 |
-| 10 | FastAPI 后端 | 未开始 | `backend/` 为占位目录 |
+| 10 | FastAPI 后端 | **真实 HTTP 验证完成** | 文本/WAV 任务、后台队列、中断、会话和音频下载 |
 | 11 | PyQt6 前端 | 未开始 | `frontend/` 为占位目录 |
 | 12 | Jetson 部署 | 未开始 | 仅健康检查脚本已准备 |
 | 13 | 性能优化与评估 | **进行中** | Qwen、GGUF 和 Whisper CPU/CUDA 指标已测；更多真实人声、TTS 混合术语/整链路和 Jetson 未测 |
-| 14 | 自动化测试 | **进行中** | 当前 129 项测试及 43 个子测试覆盖环境、数据、训练、评估、GGUF、ASR、TTS 与多轮会话 |
+| 14 | 自动化测试 | **进行中** | 当前 142 项测试及 43 个子测试覆盖环境、数据、训练、评估、GGUF、ASR、TTS、会话与 FastAPI |
 | 15 | 文档与 GitHub 交付 | **进行中** | 公开仓库、README、环境文档和本报告已建立，持续完善 |
 
-当前最直接的下一阶段是第十阶段 FastAPI 后端。需要复用 VoiceAssistant 提供文本/语音请求、状态事件、会话清空、中断和结果查询，避免在 Web 层复制会话规则。
+当前最直接的下一阶段是第十一阶段 PyQt6 前端。需要通过 HTTP 使用 FastAPI，提供文本输入、任务状态、会话历史、音频播放和异常展示，避免前端进程重复加载模型。
 
 ---
 
@@ -389,6 +391,16 @@ BF16 冷加载 169.912295 秒，五条用例共生成 838 Token；排除首次�
 - 一次 ASR 将“过拟合”误识别并导致偏题的证据单独保存，不用成功案例覆盖。
 - 真实硬件打断、播放和 Jetson 整链路仍待验证。
 
+### 6.11 第十阶段新增实现
+
+- `VoiceAssistant.ask_text()` 与 WAV 共用生成、TTS 和会话逻辑。
+- `backend/service.py` 以单线程 TaskManager 串行处理任务，提供 UUID、状态、结果、中断和会话保护。
+- `backend/app.py` 提供健康检查、文本/WAV 任务、轮询、中断、会话和安全音频下载。
+- `backend/factory.py` 延迟加载 Qwen，后续 HTTP 请求复用模型与会话。
+- 上传限制 20 MiB、16 kHz 单声道 PCM16；音频下载仅允许 `turn-<数字>.wav`。
+- 真实文本/WAV HTTP 任务均完成，第二轮承接机器学习，音频下载返回 200 和有效 RIFF。
+- 当前为 `127.0.0.1` 单会话开发服务，公网认证、多用户隔离和 Jetson 生产部署未验证。
+
 ---
 
 ## 7. 测试与验证证据
@@ -399,17 +411,17 @@ Windows：
 
 ```text
 命令：.venv-windows/Scripts/python.exe -m pytest -q
-结果：129 passed, 43 subtests passed
+结果：142 passed, 43 subtests passed
 ```
 
 WSL：
 
 ```text
 命令：.venv-wsl/bin/python -m pytest -q
-结果：129 passed, 43 subtests passed
+结果：142 passed, 43 subtests passed
 ```
 
-这里共有 129 个不同测试用例及 43 个子测试，分别在 Windows 和 WSL 执行通过。测试覆盖环境、模型、数据、训练、评估、合并、GGUF、Whisper、TTS 资产、Fake 合成、重采样、CLI、JSON、VAD/GPU 和 CER；其中 37 个是数据质量回归子测试，3 个是录音时长边界子测试，3 个是 TTS 参数边界子测试。
+这里共有 142 个不同测试用例及 43 个子测试，分别在 Windows 和 WSL 执行通过。测试覆盖环境、模型、数据、训练、评估、合并、GGUF、Whisper、TTS 资产、Fake 合成、重采样、CLI、JSON、VAD/GPU 和 CER；其中 37 个是数据质量回归子测试，3 个是录音时长边界子测试，3 个是 TTS 参数边界子测试。
 
 ### 7.2 实际 CUDA 验证
 
@@ -435,7 +447,7 @@ WSL 最终环境报告记录：
 
 - Windows 初始化脚本重复执行成功。
 - WSL 初始化脚本重复执行成功。
-- Windows/WSL 的 129 项测试及 43 个子测试均通过。
+- Windows/WSL 的 142 项测试及 43 个子测试均通过。
 - 原始 Qwen3-1.7B 的 BF16 中文、AI、多轮、长文本基准通过。
 - FP16 在 `HF_HUB_OFFLINE=1` 和 `TRANSFORMERS_OFFLINE=1` 下完成本地问答。
 - F16/Q4 GGUF v3、文件大小和 SHA-256 已验证，Q4 相比 F16 大小减少 67.876343%。
@@ -504,7 +516,7 @@ D:\Qwen-Voice-Assistant\
 ├── models\                  本地权重与 GGUF（Git 忽略）
 ├── requirements\            base/windows/inference/training/gguf/voice/jetson
 ├── scripts\                 下载、检查、数据、绘图、Qwen/GGUF 基准
-├── tests\                   129 项测试与 43 个子测试
+├── tests\                   142 项测试与 43 个子测试
 ├── training\                QLoRA、评估、合并与训练配置
 ├── voice\                   Whisper ASR、Melo TTS、VAD 与音频
 ├── backend\                 后续 FastAPI
@@ -535,7 +547,7 @@ D:\Qwen-Voice-Assistant\
 | USB 麦克风采集 | **UM10 手动录音通过** | Windows 手动 WAV 已识别；sounddevice 直采和 Jetson 设备仍待验证 |
 | 扬声器播放 | 未开始 | 待硬件测试 |
 | 多轮连续对话 | **真实双轮语音链路通过** | “机器学习/实际应用”正确承接并生成两轮 WAV；另保留 ASR 偏题证据 |
-| FastAPI 正常运行 | 未开始 | 后端未实现 |
+| FastAPI 正常运行 | **真实 Uvicorn 验证通过** | 文本/WAV 任务、会话和音频下载均通过；公网与多用户部署待实现 |
 | PyQt6 正常运行 | 未开始 | 前端未实现 |
 | 断网语音问答 | 未开始 | 完整链路未形成 |
 | 实际性能评估 | **进行中** | Qwen、GGUF 和 Whisper CPU/CUDA 指标已测；更多真实人声、TTS 混合术语/整链路和 Jetson 未测 |
@@ -575,18 +587,18 @@ Q4_K_M 显著降低模型大小并提高本次 WSL CPU 吞吐量，但 PPL 上�
 
 ## 12. 后续开发计划
 
-### 12.1 第十阶段：FastAPI 后端
+### 12.1 第十一阶段：PyQt6 前端
 
 下一开发迭代按以下顺序执行：
 
-1. 建立 FastAPI 应用、配置、健康检查和结构化错误响应，保持模型依赖延迟加载。
-2. 复用 VoiceAssistant 提供文本/语音请求、会话状态、清空、中断、保存和结果查询。
-3. 通过后台任务或线程隔离耗时模型调用，避免阻塞事件循环；定义任务 ID 和状态事件。
-4. 使用 FastAPI TestClient/Fake 模型测试正常、空识别、中断、并发和异常路径，再执行真实服务调用。
-5. 明确音频上传格式、大小限制、资源清理和模型/WAV/日志资产边界。
+1. 建立 PyQt6 主窗口、API 配置、文本输入、历史展示和任务状态区域，模型进程留在 FastAPI 服务端。
+2. 使用 QThread/定时器提交文本与 WAV、轮询任务、清空会话、中断和下载/播放回答。
+3. 实现 API 离线、错误响应、活动任务和退出时的状态处理，避免阻塞 UI 线程。
+4. 使用 Fake HTTP 服务测试界面逻辑，再连接真实 FastAPI 验证文本和 WAV 工作流并保存截图。
+5. 继续保留真实硬件打断、播放设备和 Jetson 的独立实机验收。
 6. 更新文档、运行 Windows/WSL 全量测试并核验 GitHub Actions。
 
-第九阶段真实双轮语音链路已经保存，后续不重复下载模型或重跑基准；真实硬件打断和 Jetson 部署分别验证。
+第十阶段真实 FastAPI 文本/WAV 请求已经保存，后续不重复下载模型或重跑基准；公网认证、多用户和 Jetson 部署分别跟踪。
 
 ### 12.2 后续阶段顺序
 
@@ -610,7 +622,7 @@ Q4_K_M 显著降低模型大小并提高本次 WSL CPU 吞吐量，但 PPL 上�
 
 EdgeVoice-AI 已具备可复现的 Windows/WSL 开发基础、真实运行的 Qwen3-1.7B、完整 GGUF 量化证据和本地 Whisper ASR。项目已完成 QLoRA 训练评估、完整权重合并、F16/Q4_K_M 对比，以及 whisper.cpp Tiny/Base/Small 的 Windows/WSL CPU 和 Windows CUDA 评估；Small 已按 CER 选型。
 
-项目已具备本地文本 LLM、GGUF、Whisper ASR、Melo TTS 和真实双轮语音对话链路。后端、前端和 Jetson 部署未实现；UM10 手动真实人声已验证，sounddevice 直采仍需调整，TTS 混合术语回读失真明显，ASR 偏题证据已公开。下一阶段进入 FastAPI 后端，复用 VoiceAssistant 提供任务化语音会话服务。
+项目已具备本地文本 LLM、GGUF、Whisper ASR、Melo TTS、真实双轮语音链路和 FastAPI 服务。前端和 Jetson 部署未实现；UM10 手动真实人声已验证，sounddevice 直采仍需调整，TTS 混合术语回读失真明显，ASR 偏题证据已公开。下一阶段进入 PyQt6 前端，通过 HTTP 使用现有服务，避免重复加载模型。
 
 ---
 
@@ -695,6 +707,15 @@ WSL 使用 `.tools/bin/uv pip install --python .venv-wsl/bin/python -r requireme
 ```
 
 Qwen 默认加载 `models/merged/`，多个 `--audio` 在同一进程中复用模型和会话；添加 `--resume` 可恢复会话。
+
+### FastAPI 服务
+
+```bash
+.tools/bin/uv pip install --python .venv-wsl/bin/python -r requirements/backend.txt
+.venv-wsl/bin/python -m uvicorn backend.app:app --host 127.0.0.1 --port 8765
+```
+
+健康检查为 `GET /api/health`；通过 `/api/tasks/text`、`/api/tasks/audio` 创建任务，再以任务 ID 查询结果。真实验证结束后应停止 Uvicorn 进程。
 
 ### Jetson 实机检查
 

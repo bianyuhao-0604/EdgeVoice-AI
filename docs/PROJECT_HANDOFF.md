@@ -1,6 +1,6 @@
 # EdgeVoice-AI 新会话项目交接
 
-最后更新：2026-12-23（第九阶段已发布，第十阶段 FastAPI 待实施）
+最后更新：2026-12-23（第十阶段 FastAPI 已完成真实 HTTP 验证，发布收尾中）
 
 ## 1. 新会话首先做什么
 
@@ -8,7 +8,7 @@
 2. 第七阶段 whisper.cpp、Silero VAD、中文 ASR CLI、CPU/CUDA 基准和 Small 选型已完成，不要重复下载模型或重跑既有基准。
 3. 完整 CUDA 结果为 `evaluation/whisper_asr_results.json`，Windows/WSL CPU 结果和评估报告均已保存；最终双环境各 `102 passed, 40 subtests passed`。
 4. UM10 Windows 手动真实人声已由 Small + CUDA + VAD 成功识别，证据为 `evaluation/whisper_um10_result.json`；sounddevice 直采仍需调整。
-5. 第九阶段里程碑 `2427653` 已推送，CI #15 成功；下一阶段是第十阶段 FastAPI 后端。
+5. 第十阶段 FastAPI 真实文本/WAV HTTP 验证已完成，当前进行最终文档、测试、提交推送和 CI；之后进入第十一阶段 PyQt6。
 
 ## 2. 项目目标与长期规则
 
@@ -31,6 +31,7 @@
 最近提交：
 
 ```text
+1fd22a9 feat: add FastAPI voice assistant backend   # 本地，待里程碑推送
 2427653 feat: add verified multi-turn voice assistant # CI #15 passed
 ac14e0b feat: add multi-turn voice assistant orchestration
 61b7a15 feat: add verified Chinese TTS milestone     # CI #13 passed
@@ -257,7 +258,16 @@ Q4 大小降低 67.876343%，同时 CPU tg64 从 14.14 提升至 34.57 t/s；PPL
 - 真实硬件打断、播放、更多真实人声和 Jetson 整链路未验证。
 - 下一阶段是第十阶段 FastAPI 后端，复用 VoiceAssistant 提供任务化语音会话服务。
 
-## 10. 常用命令
+## 10. 第十阶段 FastAPI 后端
+
+- `backend/app.py` 提供健康检查、文本/WAV 任务、轮询、中断、会话和安全音频下载。
+- `backend/service.py` 以单线程 TaskManager 保护共享会话；`backend/factory.py` 首次任务加载 Qwen。
+- 真实文本/WAV HTTP 请求均完成，第二轮承接机器学习；`/api/audio/turn-002.wav` 返回 200 和有效 RIFF。
+- 结果：`evaluation/backend_results.json`、`evaluation/backend_report.md`；文档：`docs/12_FASTAPI.md`。
+- 当前为 `127.0.0.1` 单会话开发服务，公网认证、多用户隔离和 Jetson 生产部署未验证。
+- 下一阶段是第十一阶段 PyQt6 前端，通过 HTTP 使用现有服务，不重复加载模型。
+
+## 11. 常用命令
 
 测试：
 
@@ -266,7 +276,7 @@ Q4 大小降低 67.876343%，同时 CPU tg64 从 14.14 提升至 34.57 t/s；PPL
 wsl.exe -d Ubuntu -- bash -lc 'cd /mnt/d/Qwen-Voice-Assistant && .venv-wsl/bin/python -m pytest -q'
 ```
 
-当前测试规模：129 项 + 43 个子测试（37 个数据质量回归、3 个录音时长边界、3 个 TTS 参数边界）。Windows/WSL 第九阶段最终完整测试均已通过；CI 不需要模型、音频设备或 CUDA。
+当前测试规模：142 项 + 43 个子测试（37 个数据质量回归、3 个录音时长边界、3 个 TTS 参数边界）。Windows/WSL 第十阶段最终完整测试均已通过；CI 不需要模型、音频设备或 CUDA。
 
 GGUF 准备与转换：
 

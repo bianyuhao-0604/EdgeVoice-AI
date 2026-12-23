@@ -7,7 +7,7 @@
 
 EdgeVoice-AI 是面向 NVIDIA Jetson AGX Orin 64GB 的本地中文语音助手项目。目标链路为 USB 麦克风 → VAD → Whisper → Qwen3-1.7B → 中文 TTS → 扬声器，并包含 LoRA/QLoRA 微调、GGUF 量化、FastAPI、PyQt6 和性能评估。
 
-当前**第九阶段多轮对话管理已完成真实双轮验证**：ASR → Conversation Manager → Merged Qwen → Melo TTS 链路、会话保存、打断和异常处理均已实现。连续“机器学习/实际应用”问题正确承接并生成两轮 WAV；另保留一次 ASR 偏题证据。下一阶段是 FastAPI 后端；前端和 Jetson 部署尚未实现。
+当前**第十阶段 FastAPI 后端已完成真实 HTTP 验证**：文本/WAV 任务、后台队列、状态查询、中断、会话管理和音频下载均已实现。真实文本与连续 WAV 请求均返回正确回答和 TTS 音频。下一阶段是 PyQt6 前端；Jetson 部署尚未实现。
 
 ## 当前实测环境
 
@@ -123,6 +123,15 @@ export HF_HUB_DISABLE_XET=1
 - 一次“过拟合”ASR 误识别导致偏题的原始结果也公开，未用成功案例覆盖。
 - 详见 [多轮对话文档](docs/11_CONVERSATION.md)、[评估报告](evaluation/voice_assistant_report.md)、[成功结果](evaluation/voice_assistant_results.json) 和 [ASR 失败证据](evaluation/voice_assistant_asr_failure.json)。
 
+## FastAPI 后端
+
+- 提供健康检查、文本/WAV 后台任务、任务轮询、中断、会话查询/清空/保存和轮次音频下载。
+- 单线程 TaskManager 串行处理共享会话，Qwen 首次任务时加载，后续请求复用。
+- 真实文本“机器学习”与 WAV“实际应用”连续请求均成功，第二轮正确承接并生成 WAV。
+- `/api/audio/turn-002.wav` 实测返回 `200 audio/wav` 和有效 RIFF 文件。
+- 当前监听 `127.0.0.1`，未声明公网认证、多用户隔离或 Jetson 生产部署。
+- 详见 [FastAPI 文档](docs/12_FASTAPI.md)、[验证报告](evaluation/backend_report.md) 和 [HTTP 结果](evaluation/backend_results.json)。
+
 ## 开发规范与持续更新
 
 - `main` 用于保存经过验证的开发里程碑。
@@ -162,6 +171,8 @@ WSL 脚本将 uv、Python 3.11 和虚拟环境放在项目目录内，安装 CUD
 - `requirements/training.txt`：LoRA/QLoRA 阶段。
 - `requirements/gguf.txt`：GGUF 转换阶段。
 - `requirements/voice.txt`：Whisper ASR、音频采集与测试。
+- `requirements/api.txt`：FastAPI 与轻量 API 测试依赖。
+- `requirements/backend.txt`：语音与 FastAPI 后端完整依赖。
 - `requirements/jetson.txt`：Jetson Python 依赖清单，引入时进行 ARM64 验证；本地编译组件单独处理。
 
 ## 目录

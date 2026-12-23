@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "status": "passed",
+  "health": {
+    "status": "ok"
+  },
+  "text_task": {
+    "task_id": "04bbf97c9d434282bb8f9ce1a8f92676",
+    "status": "completed",
+    "turn_index": 1,
+    "wall_seconds": 230.494335,
+    "recognized_text": "请用一句话说明什么是机器学习。",
+    "answer_text": "机器学习是一种通过数据训练模型，使模型能够自动学习和改进自身性能的技术。",
+    "qwen_load_seconds": 220.833964,
+    "tts_audio_seconds": 6.350658,
+    "tts_wall_seconds": 2.010097,
+    "tts_real_time_factor": 0.316518
+  },
+  "audio_task": {
+    "task_id": "ef7cae7b42d14b799726c207f9eaa45e",
+    "status": "completed",
+    "turn_index": 2,
+    "wall_seconds": 18.839665,
+    "recognized_text": "它有哪些实际应用?",
+    "answer_text": "机器学习在图像识别、自然语言处理、推荐系统、金融预测、医疗诊断等领域有广泛应用。",
+    "asr_wall_seconds": 10.962184,
+    "asr_real_time_factor": 3.882825,
+    "tts_audio_seconds": 7.004059,
+    "tts_wall_seconds": 2.318362,
+    "tts_real_time_factor": 0.331003
+  },
+  "session": {
+    "state": "completed",
+    "turn_count": 2
+  },
+  "audio_download": {
+    "path": "/api/audio/turn-002.wav",
+    "status_code": 200,
+    "content_type": "audio/wav",
+    "bytes": 617802,
+    "riff_header": true
+  }
+}
