@@ -51,6 +51,23 @@ class VoiceAssistantTests(unittest.TestCase):
         self.assertEqual(len(assistant.conversation.turns), 2)
         self.assertEqual(assistant.state, "completed")
 
+    def test_text_turn_skips_audio_transcription(self):
+        transcriber = Mock(side_effect=AssertionError("audio transcriber must not be used"))
+        assistant = self.make_assistant(transcribe=transcriber)
+
+        result = assistant.ask_text("文本问题")
+
+        self.assertEqual(result.status, "completed")
+        self.assertEqual(result.recognized_text, "文本问题")
+        self.assertEqual(assistant.conversation.turns[0]["user"], "文本问题")
+        transcriber.assert_not_called()
+
+    def test_empty_text_is_rejected(self):
+        assistant = self.make_assistant()
+
+        with self.assertRaisesRegex(ValueError, "empty"):
+            assistant.ask_text(" ")
+
     def test_empty_transcription_does_not_change_history(self):
         synthesizer = Mock()
         assistant = self.make_assistant(

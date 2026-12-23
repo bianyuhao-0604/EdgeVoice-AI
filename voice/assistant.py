@@ -70,6 +70,15 @@ class VoiceAssistant:
             self.conversation.save(path)
 
     def ask(self, audio_path: str | Path) -> VoiceTurnResult:
+        return self._run_turn(lambda: self.transcriber(Path(audio_path)))
+
+    def ask_text(self, text: str) -> VoiceTurnResult:
+        content = text.strip()
+        if not content:
+            raise ValueError("Text is empty")
+        return self._run_turn(lambda: TranscriptionResult(content, 0.0, 0.0, 0.0))
+
+    def _run_turn(self, transcription_factory: Callable[[], TranscriptionResult]) -> VoiceTurnResult:
         with self._lock:
             if self._active:
                 raise RuntimeError("A voice turn is already active")
@@ -86,7 +95,7 @@ class VoiceAssistant:
         synthesis = None
         stage = "transcribing"
         try:
-            transcription = self.transcriber(Path(audio_path))
+            transcription = transcription_factory()
             recognized_text = transcription.text.strip()
             if not recognized_text:
                 return self._finish("error", turn_index, recognized_text, answer_text, transcription, generation, synthesis, "transcribing", "No speech was recognized")
