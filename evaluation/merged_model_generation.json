@@ -1,0 +1,12 @@
+{
+  "status": "passed",
+  "merged_model_load": "passed",
+  "prompt": "请用两句话说明什么是过拟合。",
+  "text": "过拟合是指模型在训练数据上表现很好，但在新数据上表现差。",
+  "load_seconds": 42.584891,
+  "generation_seconds": 2.008809,
+  "generated_tokens": 20,
+  "peak_gpu_memory_bytes": 3457699840,
+  "tie_word_embeddings": true,
+  "dtype": "torch.bfloat16"
+}

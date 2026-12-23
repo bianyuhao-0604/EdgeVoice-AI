@@ -7,7 +7,7 @@
 
 EdgeVoice-AI 是面向 NVIDIA Jetson AGX Orin 64GB 的本地中文语音助手项目。目标链路为 USB 麦克风 → VAD → Whisper → Qwen3-1.7B → 中文 TTS → 扬声器，并包含 LoRA/QLoRA 微调、GGUF 量化、FastAPI、PyQt6 和性能评估。
 
-当前**第四阶段 QLoRA 微调已完成**：原始 Qwen3-1.7B、3207 条第一版数据和 2 epochs 真实训练均已验证，最佳 Adapter 已保存。下一阶段是微调前后评估与权重合并；Whisper、TTS、后端、前端和 Jetson 部署尚未实现。
+当前**第五阶段评估与权重合并已完成**：独立测试集 Loss、22 个生成案例和人工质量审读均已保存，完整 BF16 Merged Model 已生成并实际运行。下一阶段是 GGUF 转换与 Q4_K_M 量化；Whisper、TTS、后端、前端和 Jetson 部署尚未实现。
 
 ## 当前实测环境
 
@@ -73,6 +73,18 @@ export HF_HUB_DISABLE_XET=1
 .venv-wsl/bin/python training/train_qlora.py --smoke
 .venv-wsl/bin/python training/train_qlora.py --config training/train_config.yaml
 ```
+
+## 模型评估与 Merged Model
+
+- 相同 4-bit 条件下，独立 test Loss 从 **3.757516** 降至 **1.765869**，降低 53.00%。
+- 22 个生成案例平均回答长度从 186.73 字降至 65.05 字，减少 65.16%。
+- 人工审读发现 PyTorch 技术错误、数量约束和不确定性回答仍不足，未宣称微调全面优于原始模型。
+- 完整 BF16 模型已保存到 `models/merged/` 并重新加载生成中文；无 LoRA 权重键。
+- 训练曲线、对比图和逐条原文均已公开，详见[模型评估报告](docs/07_MODEL_EVALUATION.md)。
+
+![QLoRA 训练曲线](evaluation/qlora_loss_curve.png)
+
+![原始与微调模型对比](evaluation/model_comparison.png)
 
 ## 开发规范与持续更新
 

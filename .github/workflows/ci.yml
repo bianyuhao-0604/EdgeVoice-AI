@@ -52,6 +52,9 @@ jobs:
           python scripts/audit_dataset.py --help
           python training/train_qlora.py --help
           python training/train_lora.py --help
+          python training/evaluate.py --help
+          python training/merge_adapter.py --help
+          python scripts/plot_training_evaluation.py --help
 
       - name: Run CPU-safe environment check
         run: python scripts/check_environment.py

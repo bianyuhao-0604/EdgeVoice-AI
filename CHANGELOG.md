@@ -27,22 +27,27 @@
 - 增加 QLoRA/LoRA 训练入口、TensorBoard、Loss JSONL 和 Early Stopping。
 - 增加 Checkpoint、断点恢复参数、最佳 Adapter 导出和有界 OOM 回退。
 - 增加 smoke/完整训练结构化结果、逐点指标和训练报告。
+- 增加原始/QLoRA 独立测试集 Loss、22 案例生成对比和人工审读。
+- 增加训练 Loss 曲线、模型对比图和 Matplotlib 绘图脚本。
+- 增加 CPU BF16 Adapter 合并、完整模型校验和 Merged Model 生成验证。
 
 ### Verified
 
 - Windows Python 3.11.6 环境初始化和重复执行。
 - WSL Python 3.11.12、PyTorch 2.7.1+cu126 和 NumPy 2.4.6。
 - RTX 4060 Laptop GPU、compute capability 8.9 和实际 FP16 CUDA 运算。
-- Windows/WSL 各 57 项环境、下载、模型加载、对话、数据工具和训练测试，另含 37 个质量回归子测试。
-- GitHub Actions CI #1 至 #5 的 Ubuntu/Windows Python 3.11 测试。
+- Windows/WSL 各 62 项环境、下载、模型加载、对话、数据工具、训练、评估和合并测试，另含 37 个质量回归子测试。
+- GitHub Actions CI #1 至 #6 的 Ubuntu/Windows Python 3.11 测试。
 - Qwen BF16 五条真实基准：预热后平均约 30.54 Token/s，最大生成阶段 CUDA 已分配显存约 3.27 GiB。
 - Qwen FP16 在 Hugging Face/Transformers 离线模式下完成中文问答。
 - 第一版 3207 条数据通过独立验证：train 2880、validation 164、test 163，重复内容和 group 泄漏均为 0。
 - 两步 QLoRA smoke 和完整 2 epochs、720 steps 训练通过，最佳验证 Loss 1.289399。
 - 最佳 checkpoint-650 的 Adapter 已导出，SHA-256 匹配，峰值 CUDA 已分配显存约 3.88 GiB。
+- 独立 test Loss 从 3.757516 降至 1.765869，22 案例和人工质量限制已公开。
+- 完整 BF16 Merged Model 已保存并重新加载生成中文，无 LoRA 权重键。
 
 ### Pending
 
 - Jetson 实机健康检查。
-- 微调前后评估、权重合并、GGUF、Whisper、中文 TTS、FastAPI 和 PyQt6 实现。
+- GGUF、Whisper、中文 TTS、FastAPI 和 PyQt6 实现。
 - OOM 后自动切换到 4-bit/短序列的恢复分支尚未由真实 OOM 触发验证。
