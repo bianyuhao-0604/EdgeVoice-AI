@@ -1,14 +1,14 @@
 # EdgeVoice-AI 新会话项目交接
 
-最后更新：2026-12-23（第七阶段 Whisper ASR 已完成实测，发布收尾中）
+最后更新：2026-12-23（第七阶段已发布，第八阶段中文 TTS 待实施）
 
 ## 1. 新会话首先做什么
 
-1. 第六阶段功能提交 `9ee0cb1` 与 CI 证据提交 `a7c46d1` 已推送，Actions 均成功。
+1. 第六阶段提交 `9ee0cb1`、第七阶段里程碑 `d04d645` 均已推送，CI #1 至 #10 成功。
 2. 第七阶段 whisper.cpp、Silero VAD、中文 ASR CLI、CPU/CUDA 基准和 Small 选型已完成，不要重复下载模型或重跑既有基准。
-3. 完整 CUDA 结果为 `evaluation/whisper_asr_results.json`，Windows/WSL CPU 结果和评估报告均已保存。
+3. 完整 CUDA 结果为 `evaluation/whisper_asr_results.json`，Windows/WSL CPU 结果和评估报告均已保存；最终双环境各 `102 passed, 40 subtests passed`。
 4. 真实麦克风两次未捕获有效语音，不能宣称 USB 麦克风或真实人声通过；当前样本是本机中文系统语音。
-5. 当前进行第七阶段最终文档、Windows/WSL 全量测试、提交推送和 CI 核验，之后进入第八阶段中文 TTS。
+5. 下一阶段是第八阶段中文 TTS，同时恢复真实麦克风并补充真实人声/噪声评估。
 
 ## 2. 项目目标与长期规则
 
@@ -26,13 +26,14 @@
 
 仓库：https://github.com/bianyuhao-0604/EdgeVoice-AI
 
-默认分支：`main`。第六阶段功能提交和远端已同步，本次仅追加 CI 证据文档。
+默认分支：`main`。第六、七阶段代码和里程碑提交均已同步，本次仅追加第七阶段 CI 证据文档。
 
 最近提交：
 
 ```text
-c44df0d feat: add local Whisper transcription pipeline # 本地，待里程碑推送
-eab3431 feat: add pinned Whisper runtime preparation   # 本地，待里程碑推送
+d04d645 feat: add verified Whisper ASR milestone      # CI #10 passed
+c44df0d feat: add local Whisper transcription pipeline
+eab3431 feat: add pinned Whisper runtime preparation
 9ee0cb1 feat: complete GGUF quantization milestone     # Actions 51279857521 passed
 de6fa32 feat: evaluate QLoRA and merge full model       # CI #7 passed
 e0e6b66 feat: complete QLoRA fine-tuning with best adapter # CI #6 passed
@@ -40,9 +41,9 @@ f34d443 feat: build validated Chinese voice assistant dataset # CI #5 passed
 2d998fc feat: deploy and benchmark Qwen3-1.7B locally  # CI #4 passed
 ```
 
-CI #1 至 #8 均成功。GitHub 推送使用 Git Credential Manager；GitHub CLI 已安装但设备 OAuth 曾因 TLS 超时未成功，不要假设 `gh auth status` 已登录。公共只读 API 可用于查询 Actions，不要求 `gh` 登录。
+CI #1 至 #10 均成功。GitHub 推送使用 Git Credential Manager；GitHub CLI 已安装但设备 OAuth 曾因 TLS 超时未成功，不要假设 `gh auth status` 已登录。公共 Actions 页面和只读 API 可用于查询，不要求 `gh` 登录。
 
-第六阶段代码、量化结果和文档已包含在 `9ee0cb1`；原始模型、GGUF、工具和日志仍被 Git 忽略。
+第六阶段代码、量化结果和文档包含在 `9ee0cb1`；第七阶段代码、ASR 结果和文档包含在 `eab3431`、`c44df0d`、`d04d645`。原始模型、GGUF、工具、WAV 和日志仍被 Git 忽略。
 
 ## 4. 实际开发环境
 
