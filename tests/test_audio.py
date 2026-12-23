@@ -1,0 +1,90 @@
+import tempfile
+import unittest
+import wave
+from pathlib import Path
+
+import numpy as np
+
+from voice.audio import read_pcm16_wav, record_microphone, write_pcm16_wav
+
+
+class AudioTests(unittest.TestCase):
+    def test_pcm16_round_trip(self):
+        samples = np.array([-32768, -100, 0, 100, 32767], dtype=np.int16)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "nested" / "audio.wav"
+
+            write_pcm16_wav(path, samples)
+            actual, sample_rate = read_pcm16_wav(path)
+
+            self.assertEqual(sample_rate, 16000)
+            np.testing.assert_array_equal(actual, samples)
+
+    def test_rejects_stereo_wav(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "stereo.wav"
+            with wave.open(str(path), "wb") as output:
+                output.setnchannels(2)
+                output.setsampwidth(2)
+                output.setframerate(16000)
+                output.writeframes(b"\0" * 8)
+
+            with self.assertRaisesRegex(ValueError, "mono"):
+                read_pcm16_wav(path)
+
+    def test_rejects_non_16khz_wav(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "8k.wav"
+            write_pcm16_wav(path, np.zeros(8, dtype=np.int16), sample_rate=8000)
+
+            with self.assertRaisesRegex(ValueError, "16000 Hz"):
+                read_pcm16_wav(path)
+
+    def test_rejects_non_pcm16_wav(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "8bit.wav"
+            with wave.open(str(path), "wb") as output:
+                output.setnchannels(1)
+                output.setsampwidth(1)
+                output.setframerate(16000)
+                output.writeframes(b"\0" * 8)
+
+            with self.assertRaisesRegex(ValueError, "PCM16"):
+                read_pcm16_wav(path)
+
+    def test_microphone_recording_writes_mono_16khz_pcm16(self):
+        class FakeSoundDevice:
+            def __init__(self):
+                self.kwargs = None
+
+            def rec(self, frames, **kwargs):
+                self.kwargs = kwargs
+                return np.zeros((frames, 1), dtype=np.int16)
+
+            def wait(self):
+                return None
+
+        fake = FakeSoundDevice()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "microphone.wav"
+
+            record_microphone(path, 0.01, device=2, sounddevice_module=fake)
+            samples, sample_rate = read_pcm16_wav(path)
+
+            self.assertEqual(sample_rate, 16000)
+            self.assertEqual(samples.shape, (160,))
+            self.assertEqual(fake.kwargs["channels"], 1)
+            self.assertEqual(fake.kwargs["device"], 2)
+            self.assertEqual(fake.kwargs["dtype"], "int16")
+
+    def test_recording_duration_is_bounded(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "invalid.wav"
+            for seconds in (0, -1, 61):
+                with self.subTest(seconds=seconds):
+                    with self.assertRaisesRegex(ValueError, "seconds"):
+                        record_microphone(path, seconds, sounddevice_module=object())
+
+
+if __name__ == "__main__":
+    unittest.main()

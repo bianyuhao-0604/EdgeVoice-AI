@@ -1,0 +1,119 @@
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import Mock
+
+import numpy as np
+
+from voice.audio import write_pcm16_wav
+from voice.whisper import WhisperConfig, build_command, build_environment, transcribe
+
+
+class WhisperTests(unittest.TestCase):
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        root = Path(self.temp_dir.name)
+        self.executable = root / "whisper-cli"
+        self.model = root / "ggml-small.bin"
+        self.vad = root / "ggml-silero-v6.2.0.bin"
+        self.executable.write_bytes(b"executable")
+        self.model.write_bytes(b"model")
+        self.vad.write_bytes(b"vad")
+        self.config = WhisperConfig(
+            executable=self.executable,
+            model_path=self.model,
+            vad_model_path=self.vad,
+            language="zh",
+            threads=4,
+        )
+
+    def tearDown(self):
+        self.temp_dir.cleanup()
+
+    def test_command_contains_chinese_vad_and_gpu(self):
+        command = build_command(self.config, Path("input.wav"), Path("result"))
+
+        self.assertIn("--vad", command)
+        self.assertIn("--suppress-nst", command)
+        self.assertNotIn("--no-gpu", command)
+        self.assertEqual(command[command.index("--language") + 1], "zh")
+        self.assertEqual(command[command.index("--threads") + 1], "4")
+
+    def test_cpu_command_disables_gpu_and_omits_missing_vad(self):
+        config = WhisperConfig(self.executable, self.model, vad_model_path=None, use_gpu=False)
+
+        command = build_command(config, Path("input.wav"), Path("result"))
+
+        self.assertIn("--no-gpu", command)
+        self.assertNotIn("--vad", command)
+
+    def test_linux_environment_includes_local_shared_libraries(self):
+        environment = build_environment(self.config, platform_name="posix")
+
+        library_path = environment["LD_LIBRARY_PATH"]
+        self.assertIn(str(self.executable.parent), library_path)
+        sysroot = Path(__file__).resolve().parents[1] / ".tools" / "sysroot" / "usr" / "lib" / "x86_64-linux-gnu"
+        self.assertIn(str(sysroot), library_path)
+
+    def test_transcribe_joins_json_segments_and_calculates_rtf(self):
+        audio = Path(self.temp_dir.name) / "audio.wav"
+        write_pcm16_wav(audio, np.zeros(16000, dtype=np.int16))
+
+        def fake_runner(command, **kwargs):
+            output_base = Path(command[command.index("--output-file") + 1])
+            output_base.with_suffix(".json").write_text(
+                json.dumps({"transcription": [{"text": " 你好，"}, {"text": "世界。"}]}),
+                encoding="utf-8",
+            )
+            return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+        result = transcribe(audio, self.config, runner=fake_runner)
+
+        self.assertEqual(result.text, "你好，世界。")
+        self.assertEqual(result.audio_seconds, 1.0)
+        self.assertGreaterEqual(result.wall_seconds, 0.0)
+        self.assertGreaterEqual(result.real_time_factor, 0.0)
+
+    def test_nonzero_process_exit_raises_runtime_error(self):
+        audio = Path(self.temp_dir.name) / "audio.wav"
+        write_pcm16_wav(audio, np.zeros(1600, dtype=np.int16))
+        runner = Mock(return_value=SimpleNamespace(returncode=2, stdout="", stderr="bad model"))
+
+        with self.assertRaisesRegex(RuntimeError, "bad model"):
+            transcribe(audio, self.config, runner=runner)
+
+    def test_invalid_json_raises_value_error(self):
+        audio = Path(self.temp_dir.name) / "audio.wav"
+        write_pcm16_wav(audio, np.zeros(1600, dtype=np.int16))
+
+        def fake_runner(command, **kwargs):
+            output_base = Path(command[command.index("--output-file") + 1])
+            output_base.with_suffix(".json").write_text("not json", encoding="utf-8")
+            return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+        with self.assertRaises(ValueError):
+            transcribe(audio, self.config, runner=fake_runner)
+
+    def test_empty_audio_is_rejected_before_running(self):
+        audio = Path(self.temp_dir.name) / "empty.wav"
+        write_pcm16_wav(audio, np.array([], dtype=np.int16))
+        runner = Mock()
+
+        with self.assertRaisesRegex(ValueError, "empty"):
+            transcribe(audio, self.config, runner=runner)
+        runner.assert_not_called()
+
+    def test_timeout_is_propagated(self):
+        audio = Path(self.temp_dir.name) / "audio.wav"
+        write_pcm16_wav(audio, np.zeros(1600, dtype=np.int16))
+        runner = Mock(side_effect=subprocess.TimeoutExpired("whisper-cli", 120))
+
+        with self.assertRaises(subprocess.TimeoutExpired):
+            transcribe(audio, self.config, runner=runner)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,4 +1,3 @@
--r base.txt
+-r voice.txt
 
-# Windows application dependencies are added in their implementation phases.
 # Do not reuse the global CPU-only PyTorch installation for GPU inference.

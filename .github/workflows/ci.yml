@@ -55,13 +55,17 @@ jobs:
           python training/evaluate.py --help
           python training/merge_adapter.py --help
           python scripts/plot_training_evaluation.py --help
+          python scripts/download_whisper.py --help
+          python voice/asr.py --help
+          python scripts/benchmark_whisper.py --help
+          python scripts/download_github_asset.py --help
 
       - name: Run CPU-safe environment check
         run: python scripts/check_environment.py
 
       - name: Check Bash scripts
         if: runner.os == 'Linux'
-        run: bash -n scripts/init_wsl.sh deployment/jetson/health_check.sh deployment/scripts/prepare_llama_cpp.sh deployment/scripts/convert_gguf.sh deployment/jetson/build_llama_cpp.sh
+        run: bash -n scripts/init_wsl.sh deployment/jetson/health_check.sh deployment/scripts/prepare_llama_cpp.sh deployment/scripts/convert_gguf.sh deployment/jetson/build_llama_cpp.sh deployment/scripts/prepare_whisper_cpp.sh deployment/jetson/build_whisper_cpp.sh
 
       - name: Check PowerShell syntax
         if: runner.os == 'Windows'
@@ -70,6 +74,11 @@ jobs:
           $errors = $null
           [void][System.Management.Automation.Language.Parser]::ParseFile(
             (Resolve-Path "scripts/init_windows.ps1"),
+            [ref]$null,
+            [ref]$errors
+          )
+          [void][System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path "deployment/windows/prepare_whisper_cpp.ps1"),
             [ref]$null,
             [ref]$errors
           )
