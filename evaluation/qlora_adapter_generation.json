@@ -1,0 +1,9 @@
+{
+  "status": "passed",
+  "adapter_load": "passed",
+  "prompt": "请用两句话说明什么是过拟合。",
+  "text": "过拟合是模型在训练数据上表现很好，但在测试数据上表现差。",
+  "generation_seconds": 3.469111,
+  "generated_tokens": 20,
+  "peak_gpu_memory_bytes": 1441880576
+}

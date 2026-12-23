@@ -23,20 +23,26 @@
 - 增加 BELLE 流式下载、严格过滤、精确/近似去重和分层隔离划分。
 - 增加数据统计、独立验证、分层抽样审读和 37 个质量回归子测试。
 - 增加 BELLE GPL-3.0 许可证文本及研究用途说明。
+- 增加 Qwen3 Assistant-only Loss Masking、动态 Padding 和训练配置校验。
+- 增加 QLoRA/LoRA 训练入口、TensorBoard、Loss JSONL 和 Early Stopping。
+- 增加 Checkpoint、断点恢复参数、最佳 Adapter 导出和有界 OOM 回退。
+- 增加 smoke/完整训练结构化结果、逐点指标和训练报告。
 
 ### Verified
 
 - Windows Python 3.11.6 环境初始化和重复执行。
 - WSL Python 3.11.12、PyTorch 2.7.1+cu126 和 NumPy 2.4.6。
 - RTX 4060 Laptop GPU、compute capability 8.9 和实际 FP16 CUDA 运算。
-- Windows/WSL 各 46 项环境、下载、模型加载、对话、流式指标和数据工具测试，另含 37 个质量回归子测试。
-- GitHub Actions CI #1、#2 和 #3 的 Ubuntu/Windows Python 3.11 测试。
+- Windows/WSL 各 57 项环境、下载、模型加载、对话、数据工具和训练测试，另含 37 个质量回归子测试。
+- GitHub Actions CI #1 至 #5 的 Ubuntu/Windows Python 3.11 测试。
 - Qwen BF16 五条真实基准：预热后平均约 30.54 Token/s，最大生成阶段 CUDA 已分配显存约 3.27 GiB。
 - Qwen FP16 在 Hugging Face/Transformers 离线模式下完成中文问答。
 - 第一版 3207 条数据通过独立验证：train 2880、validation 164、test 163，重复内容和 group 泄漏均为 0。
+- 两步 QLoRA smoke 和完整 2 epochs、720 steps 训练通过，最佳验证 Loss 1.289399。
+- 最佳 checkpoint-650 的 Adapter 已导出，SHA-256 匹配，峰值 CUDA 已分配显存约 3.88 GiB。
 
 ### Pending
 
 - Jetson 实机健康检查。
-- 中文语音助手数据集、QLoRA、GGUF、Whisper、中文 TTS、FastAPI 和 PyQt6 实现。
-- 4-bit NF4 加载回退的实际硬件验证。
+- 微调前后评估、权重合并、GGUF、Whisper、中文 TTS、FastAPI 和 PyQt6 实现。
+- OOM 后自动切换到 4-bit/短序列的恢复分支尚未由真实 OOM 触发验证。

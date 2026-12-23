@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "timestamp_utc": "2026-12-23T03:59:18.940111+00:00",
+  "status": "passed",
+  "smoke_test": true,
+  "model_path": "/mnt/d/Qwen-Voice-Assistant/models/qwen/Qwen3-1.7B",
+  "wall_time_seconds": 468.668031,
+  "training_config": {
+    "model": {
+      "path": "models/qwen/Qwen3-1.7B",
+      "load_in_4bit": true,
+      "bnb_4bit_quant_type": "nf4",
+      "bnb_4bit_use_double_quant": true,
+      "bnb_4bit_compute_dtype": "bf16"
+    },
+    "data": {
+      "train": "datasets/train.jsonl",
+      "validation": "datasets/validation.jsonl",
+      "test": "datasets/test.jsonl",
+      "system_prompt": "你是一个专业、自然、简洁的中文AI语音助手。回答准确清晰，不确定时明确说明。"
+    },
+    "lora": {
+      "rank": 16,
+      "alpha": 32,
+      "dropout": 0.05,
+      "target_modules": [
+        "q_proj",
+        "k_proj",
+        "v_proj",
+        "o_proj",
+        "gate_proj",
+        "up_proj",
+        "down_proj"
+      ]
+    },
+    "training": {
+      "epochs": 2,
+      "max_steps": -1,
+      "batch_size": 1,
+      "eval_batch_size": 1,
+      "gradient_accumulation_steps": 8,
+      "max_length": 1024,
+      "learning_rate": "1e-4",
+      "optimizer": "paged_adamw_8bit",
+      "lr_scheduler": "cosine",
+      "warmup_ratio": 0.03,
+      "weight_decay": 0.01,
+      "max_grad_norm": 0.3,
+      "gradient_checkpointing": true,
+      "logging_steps": 5,
+      "eval_steps": 50,
+      "save_steps": 50,
+      "save_total_limit": 3,
+      "early_stopping_patience": 3,
+      "seed": 42
+    },
+    "output": {
+      "checkpoints": "models/qlora-smoke/checkpoints",
+      "best_adapter": "models/qlora-smoke/best_adapter",
+      "tensorboard": "logs/training/qlora-smoke",
+      "report": "evaluation/qlora_smoke_results.json",
+      "loss_log": "logs/training/qlora-smoke-losses.jsonl"
+    },
+    "recovery": {
+      "enabled": false,
+      "reduced_max_length": 512
+    }
+  },
+  "dataset": {
+    "train": {
+      "samples": 2880,
+      "truncated": 0,
+      "max_tokens": 665,
+      "mean_tokens": 116.55
+    },
+    "validation": {
+      "samples": 164,
+      "truncated": 0,
+      "max_tokens": 303,
+      "mean_tokens": 108.34
+    }
+  },
+  "parameter_counts": {
+    "total": 1033364480,
+    "trainable": 17432576
+  },
+  "trainable_fraction": 0.01686972635250633,
+  "training_metrics": {
+    "train_runtime": 8.6268,
+    "train_samples_per_second": 1.855,
+    "train_steps_per_second": 0.232,
+    "total_flos": 13569273354240.0,
+    "train_loss": 4.100841522216797,
+    "epoch": 0.005555555555555556
+  },
+  "evaluation_metrics": {},
+  "global_step": 2,
+  "best_model_checkpoint": null,
+  "best_adapter": "/mnt/d/Qwen-Voice-Assistant/models/qlora-smoke/best_adapter",
+  "adapter_file_bytes": 69782384,
+  "peak_gpu_memory_bytes": 3164426240,
+  "peak_process_ram_bytes": 4494938112,
+  "final_process_ram_bytes": 1804939264,
+  "recovery_history": [],
+  "versions": {
+    "torch": "2.7.1+cu126",
+    "transformers": "4.57.6",
+    "peft": "0.22.0",
+    "trl": "1.20.0",
+    "datasets": "5.0.1",
+    "bitsandbytes": "0.51.0"
+  }
+}

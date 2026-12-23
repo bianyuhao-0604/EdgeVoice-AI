@@ -7,7 +7,7 @@
 
 EdgeVoice-AI 是面向 NVIDIA Jetson AGX Orin 64GB 的本地中文语音助手项目。目标链路为 USB 麦克风 → VAD → Whisper → Qwen3-1.7B → 中文 TTS → 扬声器，并包含 LoRA/QLoRA 微调、GGUF 量化、FastAPI、PyQt6 和性能评估。
 
-当前**第三阶段数据集已构建**：原始 Qwen3-1.7B 已完成 BF16/FP16 和中文多轮实测；第一版中文数据包含 3207 条样本及独立验证/测试集。下一阶段是 LoRA/QLoRA 微调；Whisper、TTS、后端、前端和 Jetson 部署尚未实现。
+当前**第四阶段 QLoRA 微调已完成**：原始 Qwen3-1.7B、3207 条第一版数据和 2 epochs 真实训练均已验证，最佳 Adapter 已保存。下一阶段是微调前后评估与权重合并；Whisper、TTS、后端、前端和 Jetson 部署尚未实现。
 
 ## 当前实测环境
 
@@ -57,6 +57,21 @@ export HF_HUB_DISABLE_XET=1
 .venv-wsl/bin/python scripts/build_dataset.py
 .venv-wsl/bin/python scripts/validate_dataset.py
 .venv-wsl/bin/python scripts/audit_dataset.py
+```
+
+## QLoRA 微调
+
+- 4-bit NF4 + double quantization，BF16 计算，LoRA rank 16、alpha 32。
+- 只对最后 assistant 回答及 eos 计算 Loss，历史上下文和 Padding 均为 -100。
+- 2 epochs、720 steps，平均 train Loss **1.454851**，最佳 validation Loss **1.289399**。
+- 最佳 Checkpoint 为 `checkpoint-650`，导出 Adapter 与其 SHA-256 一致。
+- 可训练参数 17,432,576，峰值 CUDA 已分配显存约 **3.88 GiB**。
+- 最佳 Adapter 为 69.78 MB，本地权重和 Checkpoint 不进入 Git。
+- 复现与细节见[微调文档](docs/05_QWEN_FINETUNING.md)、[LoRA/QLoRA 说明](docs/06_LORA_QLORA_EXPLANATION.md)和[训练报告](evaluation/qlora_training_report.md)。
+
+```bash
+.venv-wsl/bin/python training/train_qlora.py --smoke
+.venv-wsl/bin/python training/train_qlora.py --config training/train_config.yaml
 ```
 
 ## 开发规范与持续更新

@@ -6,9 +6,9 @@
 | 项目根目录 | `D:\Qwen-Voice-Assistant` |
 | GitHub 仓库 | https://github.com/bianyuhao-0604/EdgeVoice-AI |
 | 报告类型 | 阶段性完整开发报告 |
-| 文档版本 | v0.3 |
+| 文档版本 | v0.4 |
 | 报告日期 | 2026-12-23 |
-| 当前开发阶段 | 第三阶段：3207 条中文语音助手数据集已构建并通过独立验证 |
+| 当前开发阶段 | 第四阶段：2 epochs QLoRA 训练完成，最佳 Adapter 已保存 |
 | 总体状态 | 文本 LLM 已可本地运行，完整语音助手尚未形成 |
 
 ---
@@ -23,7 +23,9 @@ EdgeVoice-AI 的目标是构建一套可在 NVIDIA Jetson AGX Orin 64GB Develope
 
 第三阶段已生成 3207 条第一版数据：210 条项目策划核心样本和 2997 条严格过滤的通用中文样本。训练、验证、测试分别保存，最终重复内容和 group 泄漏均为 0。构建经过多轮真实分层审读，37 个失败样例已转化为质量回归子测试，另将最终审读发现的 3 个样本 ID 固定加入黑名单。BELLE 派生数据保留 GPL-3.0 和研究用途限制，不宣称外部样本全部逐条人工核验。
 
-模型微调、模型合并、GGUF 转换、Whisper、TTS、FastAPI、PyQt6 和 Jetson 部署尚未开展。Jetson 的 JetPack R36.4.7、TensorRT 10.3.0、USB 麦克风和扬声器信息来自项目目标环境描述，尚未通过实机脚本核验。
+第四阶段已完成真实 QLoRA 训练：2 epochs、720 steps，平均 train Loss 1.454851，最佳 validation Loss 1.289399，对应 checkpoint-650。可训练参数 17,432,576，峰值 CUDA 已分配显存约 3.88 GiB，最佳 Adapter 为 69.78 MB，并与最佳 Checkpoint 的 SHA-256 一致。完整训练证据见 `evaluation/qlora_training_report.md`。
+
+模型合并、GGUF 转换、Whisper、TTS、FastAPI、PyQt6 和 Jetson 部署尚未开展。Jetson 的 JetPack R36.4.7、TensorRT 10.3.0、USB 麦克风和扬声器信息来自项目目标环境描述，尚未通过实机脚本核验。
 
 因此，本报告是覆盖总体设计和当前实施证据的阶段性报告，不是最终验收报告。
 
@@ -197,7 +199,7 @@ Windows 全局 CPU PyTorch 未被修改。项目使用 `.venv-windows` 完成配
 | 1 | 项目初始化与环境检查 | **进行中，本地工作完成** | Windows/WSL 完成；Jetson 检查待执行 |
 | 2 | Qwen3-1.7B 基础部署 | **已完成，WSL 实测通过** | 本地下载、BF16/FP16、Non-thinking、流式生成和多轮测试 |
 | 3 | 中文语音助手数据集 | **已完成第一版** | 3207 条、独立测试集、去重统计、分层审读和来源许可证记录 |
-| 4 | LoRA/QLoRA 微调 | 未开始 | 未安装或验证训练依赖 |
+| 4 | LoRA/QLoRA 微调 | **已完成，实机训练通过** | 2 epochs、720 steps、最佳验证 Loss 1.289399、最佳 Adapter 已保存 |
 | 5 | 模型评估与权重合并 | 未开始 | 无 Adapter、Merged Model |
 | 6 | GGUF 转换与 Q4_K_M 量化 | 未开始 | 无 GGUF 文件 |
 | 7 | Whisper ASR | 未开始 | 无音频采集、VAD、ASR 实现 |
@@ -207,10 +209,10 @@ Windows 全局 CPU PyTorch 未被修改。项目使用 `.venv-windows` 完成配
 | 11 | PyQt6 前端 | 未开始 | `frontend/` 为占位目录 |
 | 12 | Jetson 部署 | 未开始 | 仅健康检查脚本已准备 |
 | 13 | 性能优化与评估 | **进行中** | 原始 Qwen 文本性能已测；语音链路和 Jetson 未测 |
-| 14 | 自动化测试 | **进行中** | 当前 46 项测试及 37 个质量子测试覆盖环境、模型、数据和质量回归 |
+| 14 | 自动化测试 | **进行中** | 当前 57 项测试及 37 个质量子测试覆盖环境、模型、数据、训练标签和回调 |
 | 15 | 文档与 GitHub 交付 | **进行中** | 公开仓库、README、环境文档和本报告已建立，持续完善 |
 
-当前最直接的下一阶段是第四阶段 LoRA/QLoRA 微调。原始 Qwen 基准和独立测试集已经建立，训练只能读取 `datasets/train.jsonl`，验证和测试不得混入训练。
+当前最直接的下一阶段是第五阶段模型评估与权重合并。最佳 Adapter 已保存，需在独立测试集上对比原始与微调模型，再生成完整 Merged Model。
 
 ---
 
@@ -346,17 +348,17 @@ Windows：
 
 ```text
 命令：.venv-windows/Scripts/python.exe -m pytest -q
-结果：46 passed, 37 subtests passed
+结果：57 passed, 37 subtests passed
 ```
 
 WSL：
 
 ```text
 命令：.venv-wsl/bin/python -m pytest -q
-结果：46 passed, 37 subtests passed
+结果：57 passed, 37 subtests passed
 ```
 
-这里共有 46 个不同测试用例及 37 个质量回归子测试，分别在 Windows 和 WSL 执行通过。测试覆盖配置路径、环境检查、模型加载、流式指标、JSONL Schema、BELLE 过滤、去重、分组隔离划分和统计。
+这里共有 57 个不同测试用例及 37 个质量回归子测试，分别在 Windows 和 WSL 执行通过。测试覆盖配置路径、环境检查、模型加载、流式指标、JSONL Schema、BELLE 过滤、去重、分组隔离划分、训练标签、动态 Padding、训练配置和日志回调。
 
 ### 7.2 实际 CUDA 验证
 
@@ -382,7 +384,7 @@ WSL 最终环境报告记录：
 
 - Windows 初始化脚本重复执行成功。
 - WSL 初始化脚本重复执行成功。
-- Windows/WSL 的 46 项测试及 37 个质量回归子测试均通过。
+- Windows/WSL 的 57 项测试及 37 个质量回归子测试均通过。
 - 原始 Qwen3-1.7B 的 BF16 中文、AI、多轮、长文本基准通过。
 - FP16 在 `HF_HUB_OFFLINE=1` 和 `TRANSFORMERS_OFFLINE=1` 下完成本地问答。
 - `scripts/init_wsl.sh` 和 `deployment/jetson/health_check.sh` 的 `bash -n` 检查通过。
@@ -497,7 +499,7 @@ D:\Qwen-Voice-Assistant\
 | 验收项目 | 当前状态 | 证据或差距 |
 |---|---|---|
 | Qwen 基础模型成功运行 | **WSL 实测通过** | BF16 五条基准、FP16 离线问答和原始输出已保存 |
-| Qwen LoRA 微调并保存 Adapter | 未开始 | 无训练代码和 Adapter |
+| Qwen LoRA 微调并保存 Adapter | **QLoRA 实机训练通过** | 2 epochs、最佳 checkpoint-650、69.78 MB Adapter 与哈希证据 |
 | 模型前后对比报告 | 未开始 | 无基础/微调输出 |
 | 完整模型合并 | 未开始 | `models/merged/` 尚未生成 |
 | GGUF 转换 | 未开始 | 无 GGUF F16 |
@@ -544,19 +546,18 @@ Jetson 需要单独核验 L4T、CUDA、TensorRT、编译器、Python 和音频�
 
 ## 12. 后续开发计划
 
-### 12.1 第四阶段：LoRA/QLoRA 微调
+### 12.1 第五阶段：模型评估与权重合并
 
 下一开发迭代按以下顺序执行：
 
-1. 安装并验证 PEFT、TRL、Datasets、bitsandbytes 和 TensorBoard。
-2. 实现 Qwen3 Chat Template、动态 Padding 和 Assistant-only Loss Masking。
-3. 使用 4-bit NF4、LoRA rank 16、alpha 32、dropout 0.05 作为资源受限起点。
-4. 实现 YAML 配置、训练/验证 Loss、Checkpoint、断点恢复和 Early Stopping。
-5. 先执行小规模 smoke training，确认显存和标签正确，再运行完整训练。
-6. 保存最佳 Adapter，并使用保留的 validation/test 集评估。
-7. 与已保存的原始 Qwen 基准比较回答质量、简洁性和速度，不伪造训练成功。
+1. 加载原始 Qwen 与最佳 QLoRA Adapter，在独立测试集上计算可比指标。
+2. 使用相同 Prompt 对比准确性、指令遵循、多轮一致性、简洁性、幻觉和中文表达。
+3. 测量微调前后生成速度，保留原始输出和可视化图表。
+4. 将最佳 Adapter 合并回原始 HF 基础模型。
+5. 保存完整 Merged Model 到 `models/merged/`，验证配置、Tokenizer 和权重。
+6. 使用 Merged Model 实际生成中文回答，确认不是只保存 Adapter。
 
-训练只读取 `datasets/train.jsonl`，验证和测试文件保持独立。若 bitsandbytes 或 8 GB 显存不兼容，应记录真实错误并调整配置。
+独立测试集仍未参与训练。评估必须明确自动指标、人工判断和生成速度的测量条件。
 
 ### 12.2 后续阶段顺序
 
@@ -580,7 +581,7 @@ Jetson 需要单独核验 L4T、CUDA、TensorRT、编译器、Python 和音频�
 
 EdgeVoice-AI 已具备可复现的 Windows/WSL 开发基础和真实运行的 Qwen3-1.7B 文本推理基线。项目已实现本地下载、BF16/FP16、Non-thinking、流式生成、多轮上下文和性能测量，并通过公开 GitHub 仓库持续同步。
 
-项目尚未形成完整语音助手。Whisper、TTS、后端、前端和 Jetson 部署未实现，不能宣称已经具备完整语音问答能力；本地中文文本问答和第一版 3207 条训练数据已经实际建立。下一阶段应验证 Assistant Loss Masking 和 QLoRA 资源兼容性，再开展可恢复的微调实验。
+项目尚未形成完整语音助手。Whisper、TTS、后端、前端和 Jetson 部署未实现，不能宣称已经具备完整语音问答能力；本地中文文本问答、3207 条训练数据和 2 epochs 最佳 QLoRA Adapter 已实际建立。下一阶段应进行独立测试集评估、微调前后对比和完整权重合并。
 
 ---
 

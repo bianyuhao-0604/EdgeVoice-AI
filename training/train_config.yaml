@@ -1,0 +1,57 @@
+model:
+  path: models/qwen/Qwen3-1.7B
+  load_in_4bit: true
+  bnb_4bit_quant_type: nf4
+  bnb_4bit_use_double_quant: true
+  bnb_4bit_compute_dtype: bf16
+
+data:
+  train: datasets/train.jsonl
+  validation: datasets/validation.jsonl
+  test: datasets/test.jsonl
+  system_prompt: 你是一个专业、自然、简洁的中文AI语音助手。回答准确清晰，不确定时明确说明。
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+    - gate_proj
+    - up_proj
+    - down_proj
+
+training:
+  epochs: 2
+  max_steps: -1
+  batch_size: 1
+  eval_batch_size: 1
+  gradient_accumulation_steps: 8
+  max_length: 1024
+  learning_rate: 1e-4
+  optimizer: paged_adamw_8bit
+  lr_scheduler: cosine
+  warmup_ratio: 0.03
+  weight_decay: 0.01
+  max_grad_norm: 0.3
+  gradient_checkpointing: true
+  logging_steps: 5
+  eval_steps: 50
+  save_steps: 50
+  save_total_limit: 3
+  early_stopping_patience: 3
+  seed: 42
+
+output:
+  checkpoints: models/qlora/checkpoints
+  best_adapter: models/qlora/best_adapter
+  tensorboard: logs/training/qlora
+  report: evaluation/qlora_training_results.json
+  loss_log: logs/training/qlora-losses.jsonl
+
+recovery:
+  enabled: true
+  reduced_max_length: 512
