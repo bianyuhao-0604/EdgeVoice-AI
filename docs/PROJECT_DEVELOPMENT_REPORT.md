@@ -371,6 +371,8 @@ WSL 最终环境报告记录：
 - 配置不存在时检查器返回码 2。
 - Windows 缺少必需 CUDA 时返回码 1。
 - `.venv-windows`、`.venv-wsl`、`.python`、`.tools`、`.cache`、模型、音频和日志忽略规则已验证。
+- GitHub 公开仓库的 `main` 已与本地 `origin/main` 同步。
+- GitHub Actions CI #1（提交 `08737df`）和 CI #2（提交 `9775061`）均显示 `completed successfully`，工作流包含 Ubuntu 和 Windows 的 Python 3.11 测试。
 
 ### 7.4 Mock 与待验证边界
 

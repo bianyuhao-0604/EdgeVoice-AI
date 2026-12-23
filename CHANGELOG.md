@@ -21,6 +21,7 @@
 - WSL Python 3.11.12、PyTorch 2.7.1+cu126 和 NumPy 2.4.6。
 - RTX 4060 Laptop GPU、compute capability 8.9 和实际 FP16 CUDA 运算。
 - Windows/WSL 各 8 项第一阶段测试。
+- GitHub Actions CI #1 和 #2 的 Ubuntu/Windows Python 3.11 测试。
 
 ### Pending
 
