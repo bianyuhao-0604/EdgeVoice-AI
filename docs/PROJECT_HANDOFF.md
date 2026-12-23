@@ -1,6 +1,6 @@
 # EdgeVoice-AI 新会话项目交接
 
-最后更新：2026-12-23（第九阶段多轮对话管理已完成实测，发布收尾中）
+最后更新：2026-12-23（第九阶段已发布，第十阶段 FastAPI 待实施）
 
 ## 1. 新会话首先做什么
 
@@ -8,7 +8,7 @@
 2. 第七阶段 whisper.cpp、Silero VAD、中文 ASR CLI、CPU/CUDA 基准和 Small 选型已完成，不要重复下载模型或重跑既有基准。
 3. 完整 CUDA 结果为 `evaluation/whisper_asr_results.json`，Windows/WSL CPU 结果和评估报告均已保存；最终双环境各 `102 passed, 40 subtests passed`。
 4. UM10 Windows 手动真实人声已由 Small + CUDA + VAD 成功识别，证据为 `evaluation/whisper_um10_result.json`；sounddevice 直采仍需调整。
-5. 第九阶段真实双轮会话与异常处理已完成，当前进行最终文档、测试、提交推送和 CI；之后进入第十阶段 FastAPI。
+5. 第九阶段里程碑 `2427653` 已推送，CI #15 成功；下一阶段是第十阶段 FastAPI 后端。
 
 ## 2. 项目目标与长期规则
 
@@ -26,12 +26,13 @@
 
 仓库：https://github.com/bianyuhao-0604/EdgeVoice-AI
 
-默认分支：`main`。第六、七、八阶段代码和里程碑提交均已同步，本次仅追加第八阶段 CI 证据文档。
+默认分支：`main`。第六至九阶段代码和里程碑提交均已同步，本次仅追加第九阶段 CI 证据文档。
 
 最近提交：
 
 ```text
-ac14e0b feat: add multi-turn voice assistant orchestration # 本地，待里程碑推送
+2427653 feat: add verified multi-turn voice assistant # CI #15 passed
+ac14e0b feat: add multi-turn voice assistant orchestration
 61b7a15 feat: add verified Chinese TTS milestone     # CI #13 passed
 454b821 feat: add Melo TTS CLI and benchmark
 596720f feat: add local Melo speech synthesis
@@ -48,9 +49,9 @@ f34d443 feat: build validated Chinese voice assistant dataset # CI #5 passed
 2d998fc feat: deploy and benchmark Qwen3-1.7B locally  # CI #4 passed
 ```
 
-CI #1 至 #13 均成功。GitHub 推送使用 Git Credential Manager；GitHub CLI 已安装但设备 OAuth 曾因 TLS 超时未成功，不要假设 `gh auth status` 已登录。公共 Actions 页面和只读 API 可用于查询，不要求 `gh` 登录。
+CI #1 至 #15 均成功。GitHub 推送使用 Git Credential Manager；GitHub CLI 已安装但设备 OAuth 曾因 TLS 超时未成功，不要假设 `gh auth status` 已登录。公共 Actions 页面和只读 API 可用于查询，不要求 `gh` 登录。
 
-第六阶段成果包含在 `9ee0cb1`，第七阶段包含在 `eab3431`、`c44df0d`、`d04d645`，第八阶段包含在 `60497b6`、`b2c749f`、`837e2f9`、`596720f`、`454b821`、`61b7a15`。原始模型、GGUF、工具、WAV 和日志仍被 Git 忽略。
+第六阶段成果包含在 `9ee0cb1`，第七阶段包含在 `eab3431`、`c44df0d`、`d04d645`，第八阶段包含在 `61b7a15`，第九阶段包含在 `ac14e0b`、`2427653`。原始模型、GGUF、工具、WAV 和日志仍被 Git 忽略。
 
 ## 4. 实际开发环境
 

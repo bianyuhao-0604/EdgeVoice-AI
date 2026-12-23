@@ -451,7 +451,7 @@ WSL 最终环境报告记录：
 - Windows 缺少必需 CUDA 时返回码 1。
 - `.venv-windows`、`.venv-wsl`、`.python`、`.tools`、`.cache`、模型、音频和日志忽略规则已验证。
 - GitHub 公开仓库的 `main` 已与本地 `origin/main` 同步。
-- GitHub Actions CI #1 至 #13 均显示 `completed successfully`，工作流包含 Ubuntu 和 Windows 的 Python 3.11 测试；第六、七、八阶段里程碑均通过，第八阶段 `61b7a15` 对应运行 `51306573806`。
+- GitHub Actions CI #1 至 #15 均显示 `completed successfully`，工作流包含 Ubuntu 和 Windows 的 Python 3.11 测试；第六至九阶段里程碑均通过，第九阶段 `2427653` 对应运行 `51312355454`。
 
 ### 7.4 Mock 与待验证边界
 
