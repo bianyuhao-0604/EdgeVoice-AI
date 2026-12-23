@@ -1,5 +1,10 @@
 # EdgeVoice-AI
 
+[![CI](https://github.com/bianyuhao-0604/EdgeVoice-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/bianyuhao-0604/EdgeVoice-AI/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+**GitHub:** https://github.com/bianyuhao-0604/EdgeVoice-AI
+
 EdgeVoice-AI 是面向 NVIDIA Jetson AGX Orin 64GB 的本地中文语音助手项目。目标链路为 USB 麦克风 → VAD → Whisper → Qwen3-1.7B → 中文 TTS → 扬声器，并包含 LoRA/QLoRA 微调、GGUF 量化、FastAPI、PyQt6 和性能评估。
 
 当前处于**第一阶段：环境检查与项目初始化**。Windows/WSL 初始化及实测已完成，Jetson 实机检查待连接；模型推理、训练和语音功能尚未实现。
