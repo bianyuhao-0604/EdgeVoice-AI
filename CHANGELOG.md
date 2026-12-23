@@ -34,6 +34,10 @@
 - 增加 GGUF v3/SHA-256 校验、中文生成、llama-bench 和独立测试集困惑度对比。
 - 增加 Jetson ARM64 CUDA llama.cpp 构建入口和 5 个纯 Python GGUF 工具测试。
 - 增加量化文档、逐条中文质量审读及体积、速度、PPL 综合结果。
+- 固定 whisper.cpp b5907，增加 Windows/WSL Range 下载、哈希校验和 Jetson CUDA 构建入口。
+- 增加多语言 Tiny/Base/Small 与 Silero VAD 资产缓存、PCM16 WAV、麦克风和中文 ASR CLI。
+- 增加 whisper-cli JSON/后端环境封装、中文 CER、RTF、逐例原文和 Windows/WSL CPU/CUDA 基准。
+- 增加 Whisper ASR 文档、第三方许可说明和真实麦克风未通过边界。
 
 ### Verified
 
@@ -52,9 +56,14 @@
 - F16/Q4_K_M GGUF v3 文件已生成并校验，Q4 大小减少 67.876343%。
 - WSL CPU 8 threads 的 Q4 `tg64` 为 34.57 ± 0.67 t/s；三组中文生成约 32.7–34.2 Token/s。
 - 163 条独立测试回答上 Q4 PPL 增幅为 3.207333%；中文指令遵循失败与技术表述简化已公开。
+- Windows/WSL 各 102 项测试及 40 个子测试通过，覆盖 Whisper 资产、Range、WAV、CLI、JSON、VAD/GPU 和 CER。
+- Small 宏平均 CER 为 0.183824；Windows CUDA/CPU 总 RTF 分别为 0.319710 和 0.776214，WSL CPU 为 2.633399。
+- Windows CUDA whisper-cli 真实识别及 `nvidia-smi --query-compute-apps` 进程证据已验证；静音无文本。
+- Realtek 默认麦克风两次未捕获有效语音，未将系统语音样本或 CUDA 结果冒充麦克风/真实人声验收。
 
 ### Pending
 
 - Jetson 实机健康检查。
-- Whisper、中文 TTS、FastAPI 和 PyQt6 实现。
+- 中文 TTS、FastAPI 和 PyQt6 实现。
+- 真实麦克风恢复、真实人声/噪声评估和连续语音端点控制。
 - OOM 后自动切换到 4-bit/短序列的恢复分支尚未由真实 OOM 触发验证。

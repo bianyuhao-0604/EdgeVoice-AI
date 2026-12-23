@@ -1,14 +1,14 @@
 # EdgeVoice-AI 新会话项目交接
 
-最后更新：2026-12-23（第六阶段已发布，第七阶段 Whisper ASR 待实施）
+最后更新：2026-12-23（第七阶段 Whisper ASR 已完成实测，发布收尾中）
 
 ## 1. 新会话首先做什么
 
-1. 第六阶段功能提交 `9ee0cb1` 已推送，GitHub Actions 运行 `51279857521` 成功。
-2. F16/Q4 输出审读、文档、Windows/WSL 各 67 项测试和 37 个质量子测试均已完成；不要重跑 GGUF benchmark。
-3. 直接进入第七阶段 Whisper ASR：固定 whisper.cpp、准备带哈希校验的资产、实现 WAV/麦克风/VAD/JSON 识别封装。
-4. 使用同一批真实中文、中英文混合和静音音频比较 Tiny/Base/Small，保存 CER、延迟、RTF 和原始文本后再选型。
-5. 第七阶段完成后更新 README/报告/CHANGELOG/本交接，运行双环境测试并提交推送、核验 CI。
+1. 第六阶段功能提交 `9ee0cb1` 与 CI 证据提交 `a7c46d1` 已推送，Actions 均成功。
+2. 第七阶段 whisper.cpp、Silero VAD、中文 ASR CLI、CPU/CUDA 基准和 Small 选型已完成，不要重复下载模型或重跑既有基准。
+3. 完整 CUDA 结果为 `evaluation/whisper_asr_results.json`，Windows/WSL CPU 结果和评估报告均已保存。
+4. 真实麦克风两次未捕获有效语音，不能宣称 USB 麦克风或真实人声通过；当前样本是本机中文系统语音。
+5. 当前进行第七阶段最终文档、Windows/WSL 全量测试、提交推送和 CI 核验，之后进入第八阶段中文 TTS。
 
 ## 2. 项目目标与长期规则
 
@@ -31,6 +31,8 @@
 最近提交：
 
 ```text
+c44df0d feat: add local Whisper transcription pipeline # 本地，待里程碑推送
+eab3431 feat: add pinned Whisper runtime preparation   # 本地，待里程碑推送
 9ee0cb1 feat: complete GGUF quantization milestone     # Actions 51279857521 passed
 de6fa32 feat: evaluate QLoRA and merge full model       # CI #7 passed
 e0e6b66 feat: complete QLoRA fine-tuning with best adapter # CI #6 passed
@@ -214,7 +216,18 @@ Q4 大小降低 67.876343%，同时 CPU tg64 从 14.14 提升至 34.57 t/s；PPL
 4. Windows/WSL 最终测试均已通过：各 `67 passed, 37 subtests passed`；环境、CLI、脚本语法和 `git diff --check` 均通过，未重跑任何 GGUF 基准。
 5. 功能提交 `9ee0cb1` 已推送，Actions `51279857521` 已成功；现在进入第七阶段 Whisper ASR。
 
-## 7. 常用命令
+## 7. 第七阶段 Whisper ASR 结果
+
+- 固定 whisper.cpp b5907 / 1.9.6，Silero VAD v6.2.0，多语言 Tiny/Base/Small 资产均有 LFS SHA-256 校验。
+- 实现 16 kHz 单声道 PCM16、固定时长 sounddevice 采集、中文 JSON 识别和 CER/RTF 基准。
+- Small 宏平均 CER 0.183824，设为默认；Windows CUDA/CPU 总 RTF 为 0.319710/0.776214，WSL CPU 为 2.633399。
+- Windows CUDA 包通过官方 SHA-256，`nvidia-smi --query-compute-apps` 已捕获真实 whisper-cli 进程。
+- 结果：`evaluation/whisper_asr_results.json`、`whisper_asr_windows_cpu_results.json`、`whisper_asr_wsl_cpu_results.json` 和 `whisper_asr_report.md`。
+- 文档：`docs/09_WHISPER_ASR.md`；模型、工具、WAV 和进程日志不进入 Git。
+- 真实麦克风两次无有效输入，模型样本为本机 Microsoft Huihui 中文系统语音；不得宣称 USB 麦克风、真实人声或 Jetson ASR 已通过。
+- 下一阶段是第八阶段中文 TTS，同时需要恢复麦克风和补充真实人声评估。
+
+## 8. 常用命令
 
 测试：
 
@@ -223,7 +236,7 @@ Q4 大小降低 67.876343%，同时 CPU tg64 从 14.14 提升至 34.57 t/s；PPL
 wsl.exe -d Ubuntu -- bash -lc 'cd /mnt/d/Qwen-Voice-Assistant && .venv-wsl/bin/python -m pytest -q'
 ```
 
-当前测试规模：67 项 + 37 个数据质量子测试。Windows/WSL 最终完整测试均已通过；新增加的 5 个 GGUF 测试为纯 Python 测试。
+当前测试规模：102 项 + 40 个子测试（37 个数据质量回归、3 个录音时长边界）。Windows/WSL 第七阶段最终完整测试均已通过；CI 不需要模型、音频设备或 CUDA。
 
 GGUF 准备与转换：
 

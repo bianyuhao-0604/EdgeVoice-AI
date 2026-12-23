@@ -49,4 +49,18 @@ Qwen 权重、模型卡和原始许可证不因本项目 MIT 许可证而改变�
 
 llama.cpp 上游代码、预编译二进制和动态库保留其原始许可与版权声明，不因本项目 MIT 许可证而改变。
 
-后续引入 Whisper、TTS、其他数据集和其他模型时，将在实际引入前补充来源、版本和许可证核验结果。
+## Whisper、whisper.cpp 与 Silero VAD
+
+- OpenAI Whisper 来源：https://github.com/openai/whisper ，代码和模型许可证为 MIT。
+- GGML 模型来源：https://huggingface.co/ggerganov/whisper.cpp ，使用多语言 Tiny/Base/Small，文件保留原模型许可。
+- whisper.cpp 来源：https://github.com/ggml-org/whisper.cpp ，固定 b5907、commit `5eaee0cc9024eb9e9a99469199920c8b7f5cb9ec`，许可证为 MIT。
+- Silero VAD 来源：https://github.com/snakers4/silero-vad ，GGML 文件来自 https://huggingface.co/ggml-org/whisper-vad ，版本 v6.2.0，许可证为 MIT。
+- 模型、VAD、上游源码和二进制位于被 Git 忽略的 `models/whisper/` 与 `.tools/`，其原始许可不随本项目 MIT 许可证改变。
+
+## 音频依赖与测试音频
+
+- Python sounddevice 来源：https://python-sounddevice.readthedocs.io/ ，许可证为 MIT；其 PortAudio 组件保留原许可。
+- NumPy 用于 PCM16 数据转换，许可证为 BSD-3-Clause。
+- 当前基准中文 WAV 由 Windows 自带的 Microsoft Huihui Desktop（zh-CN）生成，仅作为本地 ASR 测试输入，不进入 Git，也不作为本项目 TTS 模型或许可证成果。
+
+后续引入 TTS、其他数据集和其他模型时，将在实际引入前补充来源、版本和许可证核验结果。

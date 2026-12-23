@@ -7,7 +7,7 @@
 
 EdgeVoice-AI 是面向 NVIDIA Jetson AGX Orin 64GB 的本地中文语音助手项目。目标链路为 USB 麦克风 → VAD → Whisper → Qwen3-1.7B → 中文 TTS → 扬声器，并包含 LoRA/QLoRA 微调、GGUF 量化、FastAPI、PyQt6 和性能评估。
 
-当前**第六阶段 GGUF 转换与 Q4_K_M 量化已完成**：F16/Q4 文件、中文生成、CPU 性能和独立测试集困惑度对比均已保存。Q4_K_M 体积减少 67.876343%，CPU `tg64` 提升至 34.57 t/s，同时 PPL 上升 3.207333%。下一阶段是 Whisper ASR；TTS、后端、前端和 Jetson 部署尚未实现。
+当前**第七阶段 Whisper ASR 已完成文件识别与 Windows/WSL 评估**：whisper.cpp、Silero VAD、中文/混合音频基准和 Small 默认模型均已实现，Windows CUDA 已实测。真实麦克风两次未捕获有效语音，仍待修复和真实人声验收。下一阶段是中文 TTS；后端、前端和 Jetson 部署尚未实现。
 
 ## 当前实测环境
 
@@ -95,6 +95,16 @@ export HF_HUB_DISABLE_XET=1
 - 中文审读同时保留指令数量遵循失败和 YOLO 技术表述简化，未声称三例即可证明全面质量等价。
 - 复现命令、逐条输出审读、性能和困惑度见 [GGUF 量化文档](docs/08_MODEL_QUANTIZATION.md) 与 [结构化结果](evaluation/gguf_quantization_results.json)。当前数据不是 Jetson 或 CUDA 实测。
 
+## Whisper ASR 与 Silero VAD
+
+- 固定 whisper.cpp b5907 / 1.9.6，支持 16 kHz 单声道 PCM16、Silero VAD、中文离线 JSON 识别和固定时长麦克风采集。
+- 使用同一批中文、中英文混合和静音音频比较多语言 Tiny/Base/Small，保存逐条原文、CER、wall 秒数和 RTF。
+- Small 宏平均 CER 为 **0.183824**，低于 Base 0.387255 和 Tiny 0.475490，因此设为默认模型。
+- Windows CUDA 的 Small 总 RTF 为 **0.319710**，Windows CPU 为 0.776214，WSL CPU 为 2.633399；CUDA 进程已通过 `nvidia-smi --query-compute-apps` 捕获。
+- 静音样本均未产生文本；YOLO/LoRA 术语错误和繁简差异仍如实保留。
+- 当前样本由本机中文系统语音生成。真实麦克风两次未捕获有效输入，不能宣称 USB 麦克风或真实人声链路通过。
+- 安装、CLI、指标和完整边界见 [Whisper ASR 文档](docs/09_WHISPER_ASR.md)、[评估报告](evaluation/whisper_asr_report.md) 与 [CUDA 结果](evaluation/whisper_asr_results.json)。
+
 ## 开发规范与持续更新
 
 - `main` 用于保存经过验证的开发里程碑。
@@ -133,6 +143,7 @@ WSL 脚本将 uv、Python 3.11 和虚拟环境放在项目目录内，安装 CUD
 - `requirements/inference.txt`：Qwen 推理阶段。
 - `requirements/training.txt`：LoRA/QLoRA 阶段。
 - `requirements/gguf.txt`：GGUF 转换阶段。
+- `requirements/voice.txt`：Whisper ASR、音频采集与测试。
 - `requirements/jetson.txt`：Jetson Python 依赖清单，引入时进行 ARM64 验证；本地编译组件单独处理。
 
 ## 目录
@@ -143,7 +154,7 @@ datasets/      数据集
 models/        本地模型（被 Git 忽略）
 training/      微调
 inference/     Qwen 推理
-voice/         ASR、VAD、TTS 和音频
+voice/         Whisper ASR、VAD 和音频（TTS 待实现）
 backend/       FastAPI
 frontend/      PyQt6
 deployment/    Windows、Jetson 与通用部署脚本

@@ -59,7 +59,8 @@ def download_github_asset(
     if expected_size <= 0 or chunk_size <= 0 or workers <= 0:
         raise ValueError("expected_size, chunk_size and workers must be positive")
     output = Path(output_path).absolute()
-    if output.is_file() and file_digest(output) == sha256:
+    expected_sha256 = sha256.lower()
+    if output.is_file() and file_digest(output) == expected_sha256:
         return output
     output.parent.mkdir(parents=True, exist_ok=True)
     partial = output.with_suffix(output.suffix + ".part")
@@ -84,7 +85,7 @@ def download_github_asset(
                     payload = future.result()
                     destination.seek(start)
                     destination.write(payload)
-        if file_digest(partial) != sha256:
+        if file_digest(partial) != expected_sha256:
             raise ValueError(f"SHA-256 mismatch for {output.name}")
         partial.replace(output)
     except Exception:

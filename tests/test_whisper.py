@@ -77,6 +77,23 @@ class WhisperTests(unittest.TestCase):
         self.assertGreaterEqual(result.wall_seconds, 0.0)
         self.assertGreaterEqual(result.real_time_factor, 0.0)
 
+    def test_process_log_is_preserved(self):
+        audio = Path(self.temp_dir.name) / "audio.wav"
+        log_path = Path(self.temp_dir.name) / "logs" / "whisper.log"
+        write_pcm16_wav(audio, np.zeros(1600, dtype=np.int16))
+
+        def fake_runner(command, **kwargs):
+            output_base = Path(command[command.index("--output-file") + 1])
+            output_base.with_suffix(".json").write_text(
+                json.dumps({"transcription": [{"text": "你好"}]}),
+                encoding="utf-8",
+            )
+            return SimpleNamespace(returncode=0, stdout="stdout", stderr="CUDA backend")
+
+        transcribe(audio, self.config, runner=fake_runner, log_path=log_path)
+
+        self.assertEqual(log_path.read_text(encoding="utf-8"), "stdout\nCUDA backend")
+
     def test_nonzero_process_exit_raises_runtime_error(self):
         audio = Path(self.temp_dir.name) / "audio.wav"
         write_pcm16_wav(audio, np.zeros(1600, dtype=np.int16))

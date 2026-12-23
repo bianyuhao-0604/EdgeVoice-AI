@@ -1,0 +1,171 @@
+{
+  "schema_version": 1,
+  "timestamp_utc": "2026-12-23T08:27:05.695392+00:00",
+  "status": "passed",
+  "models": {
+    "tiny": {
+      "model_path": "/mnt/d/Qwen-Voice-Assistant/models/whisper/ggml-tiny.bin",
+      "sha256": "be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21",
+      "cases": [
+        {
+          "name": "case-01",
+          "audio_path": "/mnt/d/Qwen-Voice-Assistant/logs/asr/case-01.wav",
+          "reference": "你好，请介绍一下YOLO目标检测算法。",
+          "text": "你好,請介紹一下幼楼目標檢測算法",
+          "character_error_rate": 0.529412,
+          "audio_seconds": 4.64,
+          "wall_seconds": 2.54192,
+          "real_time_factor": 0.547828
+        },
+        {
+          "name": "case-02",
+          "audio_path": "/mnt/d/Qwen-Voice-Assistant/logs/asr/case-02.wav",
+          "reference": "请用Python解释什么是LoRA。",
+          "text": "請用拍桑解釋什麼式 Laura",
+          "character_error_rate": 0.705882,
+          "audio_seconds": 3.505,
+          "wall_seconds": 2.365749,
+          "real_time_factor": 0.674964
+        },
+        {
+          "name": "case-03",
+          "audio_path": "/mnt/d/Qwen-Voice-Assistant/logs/asr/case-03.wav",
+          "reference": "清空当前对话。",
+          "text": "新空當前對話",
+          "character_error_rate": 0.666667,
+          "audio_seconds": 2.355,
+          "wall_seconds": 1.614033,
+          "real_time_factor": 0.685364
+        },
+        {
+          "name": "silence",
+          "audio_path": "/mnt/d/Qwen-Voice-Assistant/logs/asr/silence.wav",
+          "reference": "",
+          "text": "",
+          "character_error_rate": 0.0,
+          "audio_seconds": 2.0,
+          "wall_seconds": 1.072603,
+          "real_time_factor": 0.536302
+        }
+      ],
+      "summary": {
+        "mean_character_error_rate": 0.47549,
+        "audio_seconds": 12.5,
+        "wall_seconds": 7.594305,
+        "real_time_factor": 0.607544
+      }
+    },
+    "base": {
+      "model_path": "/mnt/d/Qwen-Voice-Assistant/models/whisper/ggml-base.bin",
+      "sha256": "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe",
+      "cases": [
+        {
+          "name": "case-01",
+          "audio_path": "/mnt/d/Qwen-Voice-Assistant/logs/asr/case-01.wav",
+          "reference": "你好，请介绍一下YOLO目标检测算法。",
+          "text": "你好,请介绍一下游楼目标检测算法。",
+          "character_error_rate": 0.235294,
+          "audio_seconds": 4.64,
+          "wall_seconds": 2.900849,
+          "real_time_factor": 0.625183
+        },
+        {
+          "name": "case-02",
+          "audio_path": "/mnt/d/Qwen-Voice-Assistant/logs/asr/case-02.wav",
+          "reference": "请用Python解释什么是LoRA。",
+          "text": "請用拍張 解釋什麼是Laura",
+          "character_error_rate": 0.647059,
+          "audio_seconds": 3.505,
+          "wall_seconds": 2.842036,
+          "real_time_factor": 0.810852
+        },
+        {
+          "name": "case-03",
+          "audio_path": "/mnt/d/Qwen-Voice-Assistant/logs/asr/case-03.wav",
+          "reference": "清空当前对话。",
+          "text": "星空當前對話",
+          "character_error_rate": 0.666667,
+          "audio_seconds": 2.355,
+          "wall_seconds": 2.806326,
+          "real_time_factor": 1.191646
+        },
+        {
+          "name": "silence",
+          "audio_path": "/mnt/d/Qwen-Voice-Assistant/logs/asr/silence.wav",
+          "reference": "",
+          "text": "",
+          "character_error_rate": 0.0,
+          "audio_seconds": 2.0,
+          "wall_seconds": 3.990399,
+          "real_time_factor": 1.9952
+        }
+      ],
+      "summary": {
+        "mean_character_error_rate": 0.387255,
+        "audio_seconds": 12.5,
+        "wall_seconds": 12.53961,
+        "real_time_factor": 1.003169
+      }
+    },
+    "small": {
+      "model_path": "/mnt/d/Qwen-Voice-Assistant/models/whisper/ggml-small.bin",
+      "sha256": "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b",
+      "cases": [
+        {
+          "name": "case-01",
+          "audio_path": "/mnt/d/Qwen-Voice-Assistant/logs/asr/case-01.wav",
+          "reference": "你好，请介绍一下YOLO目标检测算法。",
+          "text": "你好,请介绍一下ULO目标检测算法。",
+          "character_error_rate": 0.117647,
+          "audio_seconds": 4.64,
+          "wall_seconds": 6.680639,
+          "real_time_factor": 1.439793
+        },
+        {
+          "name": "case-02",
+          "audio_path": "/mnt/d/Qwen-Voice-Assistant/logs/asr/case-02.wav",
+          "reference": "请用Python解释什么是LoRA。",
+          "text": "请用Python解释什么是Laura",
+          "character_error_rate": 0.117647,
+          "audio_seconds": 3.505,
+          "wall_seconds": 6.352933,
+          "real_time_factor": 1.812534
+        },
+        {
+          "name": "case-03",
+          "audio_path": "/mnt/d/Qwen-Voice-Assistant/logs/asr/case-03.wav",
+          "reference": "清空当前对话。",
+          "text": "清空當前對話",
+          "character_error_rate": 0.5,
+          "audio_seconds": 2.355,
+          "wall_seconds": 9.923335,
+          "real_time_factor": 4.21373
+        },
+        {
+          "name": "silence",
+          "audio_path": "/mnt/d/Qwen-Voice-Assistant/logs/asr/silence.wav",
+          "reference": "",
+          "text": "",
+          "character_error_rate": 0.0,
+          "audio_seconds": 2.0,
+          "wall_seconds": 9.960582,
+          "real_time_factor": 4.980291
+        }
+      ],
+      "summary": {
+        "mean_character_error_rate": 0.183824,
+        "audio_seconds": 12.5,
+        "wall_seconds": 32.917489,
+        "real_time_factor": 2.633399
+      }
+    }
+  },
+  "runtime": {
+    "whisper_cpp_tag": "b5907",
+    "whisper_cpp_commit": "5eaee0cc9024eb9e9a99469199920c8b7f5cb9ec",
+    "executable": ".tools/whisper-bin/whisper-b5907/whisper-cli",
+    "requested_backend": "cpu",
+    "threads": 4,
+    "vad_model_path": "/mnt/d/Qwen-Voice-Assistant/models/whisper/ggml-silero-v6.2.0.bin"
+  }
+}

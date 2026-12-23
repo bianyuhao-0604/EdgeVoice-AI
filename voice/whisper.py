@@ -74,6 +74,7 @@ def transcribe(
     audio_path: Path,
     config: WhisperConfig,
     runner: Callable[..., Any] | None = None,
+    log_path: Path | None = None,
 ) -> TranscriptionResult:
     samples, sample_rate = read_pcm16_wav(audio_path)
     if samples.size == 0:
@@ -102,6 +103,12 @@ def transcribe(
             check=False,
         )
         wall_seconds = time.perf_counter() - started_at
+        if log_path is not None:
+            log_path.parent.mkdir(parents=True, exist_ok=True)
+            log_path.write_text(
+                (completed.stdout or "") + "\n" + (completed.stderr or ""),
+                encoding="utf-8",
+            )
         if completed.returncode != 0:
             details = (completed.stderr or completed.stdout or "unknown error")[-1000:]
             raise RuntimeError(f"whisper-cli failed with exit code {completed.returncode}: {details}")

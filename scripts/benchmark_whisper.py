@@ -149,13 +149,25 @@ def main() -> int:
             use_gpu=not args.cpu,
         )
 
-    report = benchmark_cases(cases, models, config_factory)
+    backend = "cpu" if args.cpu else "gpu"
+    log_dir = PROJECT_ROOT / "logs" / "asr" / backend
+
+    def logged_transcriber(audio_path: Path, config: WhisperConfig) -> TranscriptionResult:
+        model_name = config.model_path.stem.removeprefix("ggml-")
+        return transcribe(
+            audio_path,
+            config,
+            log_path=log_dir / f"{model_name}-{audio_path.stem}.log",
+        )
+
+    report = benchmark_cases(cases, models, config_factory, transcriber=logged_transcriber)
     report["runtime"] = {
         "whisper_cpp_tag": "b5907",
         "whisper_cpp_commit": "5eaee0cc9024eb9e9a99469199920c8b7f5cb9ec",
         "executable": str(args.whisper_cli),
-        "requested_backend": "cpu" if args.cpu else "gpu",
+        "requested_backend": backend,
         "threads": args.threads,
+        "log_dir": str(log_dir),
         "vad_model_path": str(args.vad_model),
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)

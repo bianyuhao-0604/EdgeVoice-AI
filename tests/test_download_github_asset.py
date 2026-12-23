@@ -27,6 +27,22 @@ class DownloadGitHubAssetTests(unittest.TestCase):
             self.assertEqual(result, output)
             opener.assert_not_called()
 
+    def test_uppercase_expected_sha256_is_accepted(self):
+        payload = b"archive"
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output = Path(temp_dir) / "asset.zip"
+            opener = Mock(return_value=io.BytesIO(payload))
+
+            result = download_github_asset(
+                "https://example.com/asset.zip",
+                output,
+                hashlib.sha256(payload).hexdigest().upper(),
+                len(payload),
+                opener=opener,
+            )
+
+            self.assertEqual(result.read_bytes(), payload)
+
     def test_ranges_are_downloaded_and_reassembled(self):
         payload = bytes(range(16))
         ranges = []
