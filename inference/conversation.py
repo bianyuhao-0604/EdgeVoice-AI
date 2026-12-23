@@ -41,6 +41,11 @@ class ConversationManager:
         self.add_user(user)
         self.add_assistant(assistant)
 
+    def discard_pending(self) -> None:
+        if not self._turns or self._turns[-1]["assistant"] is not None:
+            raise ValueError("There is no pending user turn")
+        self._turns.pop()
+
     def messages_for_generation(self) -> list[dict[str, str]]:
         messages = [{"role": "system", "content": self.system_prompt}]
         for turn in self._turns:

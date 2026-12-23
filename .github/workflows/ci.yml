@@ -62,6 +62,7 @@ jobs:
           python scripts/download_tts.py --help
           python voice/speak.py --help
           python scripts/benchmark_tts.py --help
+          python voice/voice_chat.py --help
 
       - name: Run CPU-safe environment check
         run: python scripts/check_environment.py

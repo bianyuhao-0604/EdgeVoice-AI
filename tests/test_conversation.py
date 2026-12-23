@@ -51,6 +51,24 @@ class ConversationTests(unittest.TestCase):
         self.assertNotIn("旧问题", prompt.text)
         self.assertIn("当前问题", prompt.text)
 
+    def test_discard_pending_removes_only_unanswered_turn(self):
+        manager = ConversationManager("系统")
+        manager.add_exchange("旧问题", "旧回答")
+        manager.add_user("待回答问题")
+
+        manager.discard_pending()
+
+        self.assertEqual(len(manager.turns), 1)
+        self.assertEqual(manager.turns[0]["user"], "旧问题")
+        manager.add_user("新问题")
+
+    def test_discard_pending_rejects_completed_turn(self):
+        manager = ConversationManager("系统")
+        manager.add_exchange("问题", "回答")
+
+        with self.assertRaisesRegex(ValueError, "pending"):
+            manager.discard_pending()
+
     def test_clear_removes_history_but_keeps_system_prompt(self):
         manager = ConversationManager("系统")
         manager.add_exchange("问题", "回答")

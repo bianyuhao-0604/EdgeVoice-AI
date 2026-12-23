@@ -1,0 +1,117 @@
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import Mock
+
+from inference.conversation import ConversationManager
+from inference.streaming import GenerationMetrics, GenerationResult
+from voice.assistant import VoiceAssistant
+from voice.tts import SynthesisResult
+from voice.whisper import TranscriptionResult
+
+
+def generation(text):
+    return GenerationResult(
+        text=text,
+        metrics=GenerationMetrics(10, 5, 1.0, 0.1, 1.0, 5.0, None),
+    )
+
+
+class VoiceAssistantTests(unittest.TestCase):
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.output_dir = Path(self.temp_dir.name)
+
+    def tearDown(self):
+        self.temp_dir.cleanup()
+
+    def make_assistant(self, transcribe=None, generate=None, synthesize=None):
+        transcribe = transcribe or (lambda path: TranscriptionResult(path.stem, 1.0, 0.2, 0.2))
+        generate = generate or (lambda conversation, interrupt_event: generation(f"回答{len(conversation.turns)}"))
+        synthesize = synthesize or (lambda text, output: SynthesisResult(output, 44100, 1.0, 0.2, 0.2, 44100))
+        return VoiceAssistant(
+            ConversationManager("系统"),
+            transcriber=transcribe,
+            generator=generate,
+            synthesizer=synthesize,
+            output_dir=self.output_dir,
+        )
+
+    def test_two_turns_preserve_history_and_return_synthesis(self):
+        assistant = self.make_assistant()
+
+        first = assistant.ask("问题一.wav")
+        second = assistant.ask("问题二.wav")
+
+        self.assertEqual(first.status, "completed")
+        self.assertGreaterEqual(first.wall_seconds, 0.0)
+        self.assertEqual(second.status, "completed")
+        self.assertEqual(second.answer_text, "回答2")
+        self.assertEqual(second.synthesis.output_path.name, "turn-002.wav")
+        self.assertEqual(len(assistant.conversation.turns), 2)
+        self.assertEqual(assistant.state, "completed")
+
+    def test_empty_transcription_does_not_change_history(self):
+        synthesizer = Mock()
+        assistant = self.make_assistant(
+            transcribe=lambda path: TranscriptionResult("", 1.0, 0.2, 0.2),
+            synthesize=synthesizer,
+        )
+
+        result = assistant.ask("silence.wav")
+
+        self.assertEqual(result.status, "error")
+        self.assertEqual(result.error_stage, "transcribing")
+        self.assertEqual(assistant.conversation.turns, [])
+        synthesizer.assert_not_called()
+
+    def test_interrupt_discards_pending_turn_and_skips_synthesis(self):
+        synthesizer = Mock()
+        assistant = self.make_assistant(synthesize=synthesizer)
+
+        def interrupting_generator(conversation, interrupt_event):
+            assistant.interrupt()
+            return generation("部分回答")
+
+        assistant.generator = interrupting_generator
+        result = assistant.ask("问题.wav")
+
+        self.assertEqual(result.status, "interrupted")
+        self.assertEqual(assistant.conversation.turns, [])
+        synthesizer.assert_not_called()
+
+    def test_generation_error_discards_pending_turn(self):
+        def fail(conversation, interrupt_event):
+            raise RuntimeError("generation failed")
+
+        assistant = self.make_assistant(generate=fail)
+        result = assistant.ask("问题.wav")
+
+        self.assertEqual(result.status, "error")
+        self.assertEqual(result.error_stage, "generating")
+        self.assertEqual(assistant.conversation.turns, [])
+
+    def test_synthesis_error_preserves_text_exchange(self):
+        def fail(text, output):
+            raise RuntimeError("synthesis failed")
+
+        assistant = self.make_assistant(synthesize=fail)
+        result = assistant.ask("问题.wav")
+
+        self.assertEqual(result.status, "error")
+        self.assertEqual(result.error_stage, "synthesizing")
+        self.assertEqual(result.answer_text, "回答1")
+        self.assertEqual(assistant.conversation.turns[0]["assistant"], "回答1")
+
+    def test_clear_resets_history_and_state(self):
+        assistant = self.make_assistant()
+        assistant.ask("问题.wav")
+
+        assistant.clear()
+
+        self.assertEqual(assistant.conversation.turns, [])
+        self.assertEqual(assistant.state, "idle")
+
+
+if __name__ == "__main__":
+    unittest.main()
