@@ -1,0 +1,78 @@
+# EdgeVoice-AI
+
+EdgeVoice-AI 是面向 NVIDIA Jetson AGX Orin 64GB 的本地中文语音助手项目。目标链路为 USB 麦克风 → VAD → Whisper → Qwen3-1.7B → 中文 TTS → 扬声器，并包含 LoRA/QLoRA 微调、GGUF 量化、FastAPI、PyQt6 和性能评估。
+
+当前处于**第一阶段：环境检查与项目初始化**。Windows/WSL 初始化及实测已完成，Jetson 实机检查待连接；模型推理、训练和语音功能尚未实现。
+
+## 当前实测环境
+
+- Windows 11，Python 3.11.6，Git 2.54.0。
+- RTX 4060 Laptop GPU 8 GB，驱动 566.24；全局 PyTorch 为 CPU 版，项目不会修改它。
+- WSL2 Ubuntu 26.04.1，可访问 RTX 4060 和 `/mnt/d/Qwen-Voice-Assistant`。
+- WSL 系统 Python 3.14.4 无 pip/PyTorch；项目隔离环境已安装 Python 3.11.12 和 PyTorch `2.7.1+cu126`。
+- WSL CUDA 实测通过：RTX 4060、compute capability 8.9，FP16 矩阵乘法及归约结果 8.0。
+- Jetson 实机尚未连接，不能声称 JetPack、TensorRT 或音频设备已验证。
+
+详细状态和操作见 [环境文档](docs/03_ENVIRONMENT_SETUP.md)。十五阶段进度、验收对照和后续计划见 [项目开发报告书](docs/PROJECT_DEVELOPMENT_REPORT.md)。
+
+## 开发规范与持续更新
+
+- `main` 用于保存经过验证的开发里程碑。
+- 提交信息采用 Conventional Commits，具体流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+- 用户可理解的变更记录在 [CHANGELOG.md](CHANGELOG.md)。
+- GitHub Actions 在 Ubuntu 和 Windows 的 Python 3.11 环境执行单元测试、CPU 安全检查及脚本语法检查。
+- CUDA、音频设备和 Jetson 结果只根据真实硬件测试更新，不由 CI 结果替代。
+
+## 初始化
+
+Windows PowerShell：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/init_windows.ps1
+```
+
+WSL2 Ubuntu：
+
+```bash
+bash scripts/init_wsl.sh
+```
+
+WSL 脚本将 uv、Python 3.11 和虚拟环境放在项目目录内，安装 CUDA 12.6 版 PyTorch，并执行 FP16 CUDA 张量测试。不会替换 Ubuntu 系统 Python。
+
+单独运行检查：
+
+```bash
+# Windows 使用 .venv-windows/Scripts/python.exe
+.venv-wsl/bin/python scripts/check_environment.py --require-cuda --cuda-test
+```
+
+## 依赖分层
+
+- `requirements/base.txt`：配置、系统监控和测试。
+- `requirements/windows.txt`：Windows 环境。
+- `requirements/inference.txt`：Qwen 推理阶段。
+- `requirements/training.txt`：LoRA/QLoRA 阶段。
+- `requirements/jetson.txt`：Jetson Python 依赖清单，引入时进行 ARM64 验证；本地编译组件单独处理。
+
+## 目录
+
+```text
+configs/       配置
+datasets/      数据集
+models/        本地模型（被 Git 忽略）
+training/      微调
+inference/     Qwen 推理
+voice/         ASR、VAD、TTS 和音频
+backend/       FastAPI
+frontend/      PyQt6
+deployment/    Windows、Jetson 与通用部署脚本
+evaluation/    评估
+tests/         自动化测试
+docs/          技术文档
+scripts/       初始化和检查脚本
+requirements/  分环境依赖
+```
+
+## 许可证
+
+项目代码采用 MIT 许可证。第三方模型、数据集和工具的来源及许可证将在引入时分别记录。

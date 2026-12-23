@@ -1,0 +1,581 @@
+# EdgeVoice-AI 项目开发报告书
+
+| 文档项 | 内容 |
+|---|---|
+| 项目名称 | EdgeVoice-AI |
+| 项目根目录 | `D:\Qwen-Voice-Assistant` |
+| 报告类型 | 阶段性完整开发报告 |
+| 文档版本 | v0.1 |
+| 报告日期 | 2026-12-23 |
+| 当前开发阶段 | 第一阶段：Windows/WSL 初始化已完成，Jetson 实机检查待执行 |
+| 总体状态 | 开发基础环境已建立，完整语音助手尚未形成 |
+
+---
+
+## 1. 执行摘要
+
+EdgeVoice-AI 的目标是构建一套可在 NVIDIA Jetson AGX Orin 64GB Developer Kit 上完全离线运行的中文智能语音助手。目标系统使用 Whisper 完成语音识别，使用 Qwen3-1.7B 完成中文多轮对话，使用适合 ARM64 的离线中文 TTS 完成语音合成，并提供 LoRA/QLoRA 微调、GGUF Q4_K_M 量化、FastAPI 服务、PyQt6 图形界面、性能测试和技术文档。
+
+截至本报告日期，项目已完成 Windows 与 WSL2 的只读环境调查、项目目录初始化、依赖分层、环境检查工具、一键初始化脚本、第一阶段自动化测试和环境文档。WSL2 中已经建立独立 Python 3.11.12 环境，安装并实际验证 PyTorch `2.7.1+cu126`。RTX 4060 Laptop GPU 的 CUDA 可用性、compute capability 8.9 和 FP16 张量运算均已通过实测。
+
+当前尚未下载或运行 Qwen3-1.7B，尚未开展数据集构建、模型微调、模型合并、GGUF 转换、Whisper、TTS、FastAPI、PyQt6 或 Jetson 部署。Jetson 的 JetPack R36.4.7、TensorRT 10.3.0、USB 麦克风和扬声器信息来自项目目标环境描述，尚未通过实机脚本核验。
+
+因此，本报告是覆盖总体设计和当前实施证据的阶段性报告，不是最终验收报告。
+
+---
+
+## 2. 项目目标与建设范围
+
+### 2.1 最终用户场景
+
+目标系统最终应支持以下连续交互：
+
+1. 用户通过 USB 麦克风说“你好，请介绍一下 YOLO26 的架构”。
+2. 系统在本地完成语音活动检测和 Whisper 语音识别。
+3. Conversation Manager 将系统提示词、历史对话和当前问题组织为模型输入。
+4. Qwen3-1.7B 在本地生成中文回答。
+5. 中文 TTS 将回答合成为音频并通过扬声器播放。
+6. 用户继续追问“它的检测头有什么变化？”，系统利用推理时保存的上下文继续回答。
+7. 用户说“先等一下”或执行界面打断操作时，系统停止播放并接收新的输入。
+
+### 2.2 功能范围
+
+- 中文及中英文混合语音识别。
+- 中文自然语言理解、生成和多轮对话。
+- 中文离线语音合成。
+- 文本输入与语音输入。
+- 上下文记忆、历史裁剪、会话保存与恢复。
+- 清空会话、停止播放和用户打断。
+- 麦克风设备枚举与切换。
+- 模型加载状态、CPU、GPU、RAM、推理耗时和 Token/s 展示。
+- LoRA/QLoRA 微调、评估、权重合并和 GGUF 量化。
+- Jetson ARM64 独立部署和断网运行。
+- 自动化测试、性能评估和完整技术文档。
+
+### 2.3 环境与资产保护边界
+
+- 工作范围限定为 `D:\Qwen-Voice-Assistant`、本项目明确使用的 WSL 映射目录和未来新建的 Jetson `~/EdgeVoice-AI/`。
+- 不修改、删除或覆盖已有 YOLO26 项目及其数据集、权重和环境。
+- Windows 全局 Python/PyTorch 不作为项目训练环境，不由脚本替换。
+- Jetson 不复用 Windows/WSL 的 x86_64 wheel，不覆盖 JetPack 已有 CUDA/TensorRT。
+- 模型权重、音频、大型数据、日志和密钥不进入 Git。
+
+---
+
+## 3. 总体技术设计
+
+### 3.1 目标语音链路
+
+```text
+USB Microphone
+      |
+      v
+Audio Capture --> Audio Buffer --> VAD
+                                      |
+                                      v
+                              Whisper ASR
+                                      |
+                                      v
+                           Conversation Manager
+                                      |
+                                      v
+                               Qwen3-1.7B
+                                      |
+                                      v
+                              Chinese TTS
+                                      |
+                                      v
+                         Audio Queue / Playback
+                                      |
+                                   Speaker
+```
+
+FastAPI/WebSocket 负责后端接口和状态事件，PyQt6 负责聊天界面、设备选择、文本输入、对话控制及资源监控。耗时模型任务应在线程、工作进程或独立推理任务中执行，避免阻塞 FastAPI 事件循环和 UI 线程。
+
+### 3.2 目标训练与部署链路
+
+```text
+原始 Qwen3-1.7B 测试
+        |
+        v
+中文语音助手数据集 --> 清洗/去重/划分/验证
+        |
+        v
+LoRA / QLoRA 微调 --> Validation / 测试集评估
+        |
+        v
+保存最佳 Adapter --> 合并 Base Model + Adapter
+        |
+        v
+Merged HF Model --> GGUF F16 --> GGUF Q4_K_M
+        |
+        v
+llama.cpp CUDA Backend on Jetson AGX Orin
+```
+
+训练用 4-bit NF4 权重与部署用 GGUF Q4_K_M 是不同格式。后续必须先合并 Adapter 与基础模型，再执行 HF → GGUF 转换和 Q4_K_M 量化，不能将训练量化权重直接重命名为 GGUF。
+
+### 3.3 计划技术栈
+
+| 子系统 | 计划技术 | 当前状态 |
+|---|---|---|
+| 训练 | PyTorch、Transformers、PEFT、TRL、Datasets、bitsandbytes | 依赖清单已建立，未安装和验证 |
+| 基础推理 | Transformers、Qwen3-1.7B、FP16/BF16 | 未开始 |
+| Jetson LLM | llama.cpp CUDA、GGUF Q4_K_M | 未开始 |
+| ASR | Whisper Tiny/Base/Small，优先评估 whisper.cpp CUDA | 未开始，模型未选型 |
+| TTS | sherpa-onnx、Piper 或其他 ARM64 中文离线方案 | 未开始，方案未定型 |
+| 后端 | FastAPI、Uvicorn、WebSocket、Pydantic、Asyncio | 未开始 |
+| 前端 | PyQt6、QThread/异步 WebSocket | 未开始 |
+| 测试 | pytest、Mock/Fake、实机测试 | 第一阶段已执行 |
+| 文档 | Markdown、架构图、性能报告 | 初始文档已建立 |
+
+---
+
+## 4. 硬件与开发环境基线
+
+### 4.1 Windows 开发电脑
+
+| 项目 | 实测结果 |
+|---|---|
+| 操作系统 | Windows 11 专业版，build 26100 |
+| 主机内存 | 31.7 GiB |
+| Python | 3.11.6 |
+| Git | 2.54.0.windows.1 |
+| GPU | NVIDIA GeForce RTX 4060 Laptop GPU |
+| 显存 | 8188 MiB |
+| NVIDIA 驱动 | 566.24 |
+| 驱动报告 CUDA | 12.7 |
+| Windows 全局 PyTorch | 2.12.1+cpu，CUDA 不可用 |
+| Windows `nvcc` | 不在 PATH |
+| D 盘总容量 | 约 572 GiB |
+| 最终环境报告中的 D 盘余量 | 约 238 GiB |
+
+Windows 全局 CPU PyTorch 未被修改。项目使用 `.venv-windows` 完成配置和测试工具隔离，GPU 模型开发使用 WSL 环境。
+
+### 4.2 WSL2 环境
+
+| 项目 | 实测结果 |
+|---|---|
+| WSL | 3.0.3.0，默认发行版使用 WSL2 |
+| 发行版 | Ubuntu 26.04.1 LTS，x86_64 |
+| 内核 | 6.18.54.1-microsoft-standard-WSL2 |
+| 系统 Python | 3.14.4，无 pip、ensurepip、PyTorch |
+| 系统 Git | 2.53.0 |
+| 项目映射 | `/mnt/d/Qwen-Voice-Assistant` |
+| GPU 透传 | `nvidia-smi` 可识别 RTX 4060 |
+| 隔离 Python | 3.11.12 |
+| 隔离 PyTorch | 2.7.1+cu126 |
+| PyTorch CUDA Runtime | 12.6 |
+| NumPy | 2.4.6 |
+
+驱动报告 CUDA 12.7 与 PyTorch 使用 CUDA 12.6 Runtime 不矛盾：前者描述驱动支持能力，后者是 PyTorch wheel 携带的运行时版本。
+
+### 4.3 Jetson 目标设备
+
+| 项目 | 当前记录 | 验证状态 |
+|---|---|---|
+| 设备 | NVIDIA Jetson AGX Orin Developer Kit | 用户提供，待实机确认 |
+| 内存 | 64 GB | 用户提供，待实机确认 |
+| 系统 | JetPack R36.4.7 / Ubuntu ARM64 | 待实机确认 |
+| TensorRT | 10.3.0 | 待实机确认 |
+| 输入 | USB 麦克风 | 待实机确认 |
+| 输出 | 扬声器 | 待实机确认 |
+
+已提供 `deployment/jetson/health_check.sh`，用于检查 ARM64、L4T/JetPack、CUDA、TensorRT、Python、内存、磁盘、ALSA 和 USB 音频设备。目前只完成本地 Bash 语法检查，未在 Jetson 上运行。
+
+---
+
+## 5. 十五阶段进度总览
+
+| 阶段 | 内容 | 当前状态 | 说明 |
+|---|---|---|---|
+| 1 | 项目初始化与环境检查 | **进行中，本地工作完成** | Windows/WSL 完成；Jetson 检查待执行 |
+| 2 | Qwen3-1.7B 基础部署 | 未开始 | 未下载模型，未进行生成测试 |
+| 3 | 中文语音助手数据集 | 未开始 | 无训练/验证/测试 JSONL |
+| 4 | LoRA/QLoRA 微调 | 未开始 | 未安装或验证训练依赖 |
+| 5 | 模型评估与权重合并 | 未开始 | 无 Adapter、Merged Model |
+| 6 | GGUF 转换与 Q4_K_M 量化 | 未开始 | 无 GGUF 文件 |
+| 7 | Whisper ASR | 未开始 | 无音频采集、VAD、ASR 实现 |
+| 8 | 中文 TTS | 未开始 | 无 TTS 模型或 WAV 输出 |
+| 9 | 多轮对话管理 | 未开始 | 配置目录已建，管理器未实现 |
+| 10 | FastAPI 后端 | 未开始 | `backend/` 为占位目录 |
+| 11 | PyQt6 前端 | 未开始 | `frontend/` 为占位目录 |
+| 12 | Jetson 部署 | 未开始 | 仅健康检查脚本已准备 |
+| 13 | 性能优化与评估 | 未开始 | 只有基础环境数据，无模型性能数据 |
+| 14 | 自动化测试 | **进行中** | 仅第一阶段 8 项测试已完成 |
+| 15 | 文档与 GitHub 交付 | **进行中** | README、环境文档和本报告；未提交或推送 |
+
+当前最直接的下一阶段是第二阶段。Jetson 只读健康检查可在获得设备访问后补做，不影响先在 WSL 开展原始 Qwen 模型测试。
+
+---
+
+## 6. 第一阶段已完成的实施内容
+
+### 6.1 项目骨架
+
+已建立以下目录：
+
+```text
+configs/
+datasets/raw/
+datasets/processed/
+models/
+training/
+inference/
+voice/
+backend/
+frontend/
+deployment/windows/
+deployment/jetson/
+deployment/scripts/
+evaluation/
+tests/
+docs/
+scripts/
+logs/
+requirements/
+```
+
+空目录使用 `.gitkeep` 保留结构。当前目录已经初始化为 Git 仓库，所有项目文件仍处于未提交状态，没有远程推送。
+
+### 6.2 配置与依赖分层
+
+`configs/environment.yaml` 已定义：
+
+- 项目名称和相对根目录。
+- Python 3.11 次版本要求。
+- 模型、日志和缓存路径。
+- Hugging Face 官方地址、`HF_ENDPOINT` 环境变量入口和镜像地址。
+- `device: auto`、`dtype: auto`。
+- 初始 `max_context_length: 2048`、`max_new_tokens: 512`。
+- 初始 `gpu_memory_fraction: 0.85`。
+
+上述生成和显存参数是 8 GB 显存环境的初始保护配置，尚未经过 Qwen 实际负载验证。
+
+依赖文件职责如下：
+
+| 文件 | 用途 | 当前验证范围 |
+|---|---|---|
+| `requirements/base.txt` | PyYAML、psutil、NumPy、pytest | Windows/WSL 已安装验证 |
+| `requirements/windows.txt` | Windows 应用环境入口 | 已用于初始化 |
+| `requirements/inference.txt` | Transformers、Accelerate、safetensors、Hugging Face Hub | 仅清单，未安装验证 |
+| `requirements/training.txt` | PEFT、TRL、Datasets、bitsandbytes、TensorBoard 等 | 仅清单，未安装验证 |
+| `requirements/jetson.txt` | Jetson Python 依赖入口 | 未进行 ARM64 验证 |
+
+### 6.3 环境检查器
+
+`scripts/check_environment.py` 已实现：
+
+- YAML 配置安全加载和关键字段校验。
+- 项目相对路径解析。
+- Python 版本、可执行路径和虚拟环境检查。
+- Git 版本检查。
+- 磁盘容量检查。
+- 可选 PyTorch 检查。
+- CUDA 可用性、GPU 名称、compute capability 和显存信息检查。
+- 2×2 FP16 CUDA 矩阵乘法及归约测试。
+- 文本和 JSON 输出。
+- `--require-cuda` 必需 CUDA 模式。
+- `--output` JSON 报告输出。
+- 配置错误返回码 2，必要检查失败返回码 1。
+
+实际报告保存在被 Git 忽略的 `logs/environment-windows.json` 和 `logs/environment-wsl.json`。
+
+### 6.4 一键初始化
+
+`scripts/init_windows.ps1`：
+
+- 要求 Python 3.11。
+- 创建并复用 `.venv-windows`。
+- 仅修改项目虚拟环境中的 pip、setuptools、wheel 和依赖。
+- 配置 120 秒 pip 读取超时和 5 次重试。
+- 自动执行 pytest 和环境检查。
+
+`scripts/init_wsl.sh`：
+
+- 限制在当前 x86_64 WSL 场景使用。
+- 使用固定 uv 0.6.14。
+- uv 来自 PyPI 官方 wheel，并按发布元数据执行 SHA-256 校验。
+- 使用项目内 `.tools/`、`.python/`、`.cache/` 和 `.venv-wsl/`。
+- 不替换 Ubuntu 系统 Python 3.14。
+- 支持 `UV_PYTHON_INSTALL_MIRROR`、`PYTORCH_INDEX_URL` 和 `TORCH_VERSION` 覆盖。
+- 自动安装基础依赖和 CUDA PyTorch。
+- 自动执行 pytest、必需 CUDA 检查和 FP16 运算。
+- 已重复执行验证，已有解释器、虚拟环境和包会被复用。
+
+### 6.5 文档与版本控制
+
+- `README.md`：项目定位、实测环境、初始化命令和目录说明。
+- `docs/03_ENVIRONMENT_SETUP.md`：详细环境记录、操作步骤和故障处理。
+- `docs/PROJECT_DEVELOPMENT_REPORT.md`：本报告。
+- `.gitignore`：排除虚拟环境、工具、缓存、模型、音频、大型数据、日志和密钥。
+- `LICENSE`：项目代码采用 MIT；后续第三方资产单独记录原始许可证。
+- `CONTRIBUTING.md`：分支、Conventional Commits、验证证据和持续同步流程。
+- `CHANGELOG.md`：按 Keep a Changelog 记录新增、验证和待办事项。
+- `.github/workflows/ci.yml`：Ubuntu/Windows Python 3.11 双平台 CI。
+- `.github/pull_request_template.md`：变更、验证、安全和资产检查模板。
+- `.gitattributes`、`.editorconfig`：统一换行、编码和缩进。
+
+每个验证后的里程碑依次更新代码、测试、README、开发报告和 Changelog，再提交推送并检查 GitHub Actions。
+
+---
+
+## 7. 测试与验证证据
+
+### 7.1 最终重新执行的自动化测试
+
+Windows：
+
+```text
+命令：.venv-windows/Scripts/python.exe -m pytest -q
+结果：8 passed in 0.28s
+```
+
+WSL：
+
+```text
+命令：.venv-wsl/bin/python -m pytest -q
+结果：8 passed in 1.37s
+```
+
+这里共有 8 个不同测试用例，分别在两个环境执行通过。测试覆盖配置路径解析、缺少必要配置、可选 PyTorch 缺失、必需 CUDA 缺失、CPU-only PyTorch、模拟 CUDA 运算、磁盘检查和 JSON 序列化。
+
+### 7.2 实际 CUDA 验证
+
+WSL 最终环境报告记录：
+
+| 检查项 | 实测值 |
+|---|---|
+| Python | 3.11.12 |
+| 虚拟环境 | True |
+| PyTorch | 2.7.1+cu126 |
+| PyTorch CUDA | 12.6 |
+| CUDA Available | True |
+| GPU | NVIDIA GeForce RTX 4060 Laptop GPU |
+| Compute Capability | `[8, 9]` |
+| CUDA 测试 | Passed |
+| 运算 | 2×2 FP16 矩阵乘法及归约 |
+| 运算结果 | 8.0 |
+| 总体状态 | Passed |
+
+该结果是实际 GPU 运算证据，不是 Mock 结果。
+
+### 7.3 其他实际验证
+
+- Windows 初始化脚本重复执行成功。
+- WSL 初始化脚本重复执行成功。
+- Windows/WSL 的 8 项测试均通过。
+- `scripts/init_wsl.sh` 和 `deployment/jetson/health_check.sh` 的 `bash -n` 检查通过。
+- `scripts/init_windows.ps1` 的 PowerShell 语法解析通过。
+- 配置不存在时检查器返回码 2。
+- Windows 缺少必需 CUDA 时返回码 1。
+- `.venv-windows`、`.venv-wsl`、`.python`、`.tools`、`.cache`、模型、音频和日志忽略规则已验证。
+
+### 7.4 Mock 与待验证边界
+
+- 单元测试中的 CUDA Fake 用于验证报告字段和运算分支，不代替真实 GPU 测试。
+- 缺少 PyTorch、CPU-only PyTorch 等分支使用 Mock/Fake 验证。
+- 真实 GPU FP16 测试已单独执行通过。
+- Qwen 模型加载、Tokenizer、LoRA、ASR、TTS、API、WebSocket、音频设备和模型卸载测试尚未实现。
+- Jetson 脚本需要实机验证。
+
+---
+
+## 8. 已发现问题及处理记录
+
+| 问题 | 定位结果 | 处理措施 | 最终状态 |
+|---|---|---|---|
+| Windows pip 下载读取超时 | 默认读取超时导致 2 MiB 更新包下载失败 | 设置 120 秒超时、5 次重试 | 初始化通过 |
+| GitHub uv 发布包持续 0 字节 | 当前网络路径停滞 | 改用 PyPI 官方 uv wheel和 SHA-256 校验 | uv 安装成功 |
+| uv wheel 内执行文件路径不匹配 | 实际路径为 `uv-0.6.14.data/scripts/uv` | 修正提取路径 | uv 0.6.14 可执行 |
+| PyPI 元数据瞬时读取超时 | urllib socket read timeout，未发现生效中的 urllib 代理 | 元数据和 wheel 下载均最多重试 3 次 | 下载完成 |
+| `download.pytorch.org:443` 不可连接 | 实际连接失败 | 改用已验证可访问的南京大学 PyTorch cu126 镜像 | PyTorch 安装成功 |
+| uv 下载 CPython 响应超时 | python-build-standalone 响应体读取超时 | 使用已验证文件可访问的 npmmirror 镜像 | Python 3.11.12 安装成功 |
+| PyTorch 提示缺少 NumPy | 基础依赖未包含 NumPy | 加入并安装 NumPy 2.4.6 | 最终复测无该警告 |
+
+所有镜像和版本参数均保留可覆盖入口。网络问题没有被记录为模型或依赖兼容成功，最终结论以安装后的实际导入、测试和 CUDA 运算为准。
+
+---
+
+## 9. 当前交付文件清单
+
+```text
+D:\Qwen-Voice-Assistant\
+├── .editorconfig
+├── .gitattributes
+├── .gitignore
+├── .github\
+│   ├── pull_request_template.md
+│   └── workflows\ci.yml
+├── CHANGELOG.md
+├── CONTRIBUTING.md
+├── LICENSE
+├── README.md
+├── configs\
+│   └── environment.yaml
+├── datasets\
+│   ├── raw\.gitkeep
+│   └── processed\.gitkeep
+├── deployment\
+│   ├── jetson\health_check.sh
+│   ├── scripts\.gitkeep
+│   └── windows\.gitkeep
+├── docs\
+│   ├── 03_ENVIRONMENT_SETUP.md
+│   └── PROJECT_DEVELOPMENT_REPORT.md
+├── logs\
+│   ├── .gitkeep
+│   ├── environment-windows.json    # Git 忽略
+│   └── environment-wsl.json        # Git 忽略
+├── models\.gitkeep
+├── requirements\
+│   ├── base.txt
+│   ├── windows.txt
+│   ├── inference.txt
+│   ├── training.txt
+│   └── jetson.txt
+├── scripts\
+│   ├── check_environment.py
+│   ├── init_windows.ps1
+│   └── init_wsl.sh
+├── tests\
+│   ├── test_config.py
+│   └── test_environment.py
+└── 其他阶段目录及 .gitkeep
+```
+
+`.venv-windows/`、`.venv-wsl/`、`.python/`、`.tools/` 和 `.cache/` 是本地环境资产，不属于 Git 交付内容。
+
+---
+
+## 10. 最终验收标准对照
+
+| 验收项目 | 当前状态 | 证据或差距 |
+|---|---|---|
+| Qwen 基础模型成功运行 | 未开始 | 无模型下载和生成记录 |
+| Qwen LoRA 微调并保存 Adapter | 未开始 | 无训练代码和 Adapter |
+| 模型前后对比报告 | 未开始 | 无基础/微调输出 |
+| 完整模型合并 | 未开始 | `models/merged/` 尚未生成 |
+| GGUF 转换 | 未开始 | 无 GGUF F16 |
+| Q4_K_M 量化 | 未开始 | 无量化文件 |
+| Jetson 成功加载模型 | 未开始 | 无实机模型部署 |
+| Whisper 中文识别 | 未开始 | 无 ASR 代码和测试音频 |
+| 中文 TTS 生成语音 | 未开始 | 无中文模型和 WAV |
+| USB 麦克风采集 | 未开始 | 待 Windows/Jetson 硬件测试 |
+| 扬声器播放 | 未开始 | 待硬件测试 |
+| 多轮连续对话 | 未开始 | Conversation Manager 未实现 |
+| FastAPI 正常运行 | 未开始 | 后端未实现 |
+| PyQt6 正常运行 | 未开始 | 前端未实现 |
+| 断网语音问答 | 未开始 | 完整链路未形成 |
+| 实际性能评估 | 未开始 | 当前只有环境和 CUDA 小运算数据 |
+| 完整 GitHub 文档 | 进行中 | 初始文档已完成，未提交或推送 |
+| Windows/WSL 开发基础环境 | **本地范围通过** | 初始化、测试和 CUDA 实测证据齐全 |
+| Jetson 基础环境检查 | 待实机 | 脚本已准备，未连接设备 |
+
+---
+
+## 11. 主要技术风险与控制措施
+
+### 11.1 RTX 4060 8 GB 显存
+
+Qwen3-1.7B FP16 推理需要同时容纳权重、KV Cache、临时张量和其他桌面 GPU 占用。第二阶段应先测量原始模型，再确定上下文长度和生成参数。回退策略必须有次数和资源上限，不能无限重试。
+
+### 11.2 Python 与训练依赖兼容性
+
+WSL 系统 Python 3.14 不作为训练基线，项目已隔离 Python 3.11。`requirements/training.txt` 中列出的 bitsandbytes、PEFT、TRL 等依赖尚未安装，不能在第四阶段前声明 QLoRA 环境兼容。
+
+### 11.3 Jetson ARM64 与 JetPack 兼容性
+
+Jetson 需要单独核验 L4T、CUDA、TensorRT、编译器、Python 和音频系统。llama.cpp、whisper.cpp 和 TTS 需要在 ARM64 上重新构建或选择兼容包，不能复制 WSL 环境。
+
+### 11.4 上下文与微调职责
+
+多轮上下文能力主要由 Conversation Manager 和模型上下文窗口实现。LoRA 用于调整回答风格和任务行为，不能将推理时历史管理错误归因于微调。
+
+### 11.5 数据和模型资产
+
+后续数据集需要独立测试集、格式验证和去重，技术内容必须可核查。模型、数据集、TTS 声音和第三方代码引入时必须记录来源与许可证，密钥和个人信息不得进入 Git。
+
+---
+
+## 12. 后续开发计划
+
+### 12.1 第二阶段：原始 Qwen3-1.7B 部署
+
+下一开发迭代按以下顺序执行：
+
+1. 安装并验证 `requirements/inference.txt`，保留当前 CUDA PyTorch。
+2. 实现模型下载脚本，支持 Hugging Face、`HF_ENDPOINT`、镜像和本地模型路径。
+3. 实现 `inference/qwen_model.py`、`chat.py`、`streaming.py`、`conversation.py`。
+4. 自动选择 GPU 和 FP16/BF16，限制上下文和生成长度。
+5. 使用 Qwen3 Chat Template，并优先测试 `enable_thinking=False` 的 Non-thinking 模式。
+6. 实现流式 Token 输出、多轮历史、温度及最大生成长度配置。
+7. 执行中文基础问答、AI 技术问题、连续多轮和长文本生成。
+8. 记录模型加载时间、首 Token 延迟、Token/s、峰值显存和异常。
+9. 显存不足时执行有界回退并保存真实错误，不伪造加载或生成成功。
+
+第二阶段完成的最低证据是：原始模型在 WSL RTX 4060 上实际生成中文回答，多轮上下文可复现，性能数据来自真实运行。
+
+### 12.2 后续阶段顺序
+
+| 顺序 | 工作 | 主要交付 |
+|---|---|---|
+| 3 | 数据集 | 3000～6000 条目标样本、清洗去重、独立测试集、统计报告 |
+| 4 | QLoRA | YAML 配置、Assistant Loss Masking、Checkpoint、最佳 Adapter、训练报告 |
+| 5 | 评估与合并 | 前后对比、图表、`models/merged/` 完整模型 |
+| 6 | GGUF | F16、Q4_K_M、量化前后输出和大小/性能对比 |
+| 7～8 | 语音链路 | USB 采集、VAD、Whisper、中文 TTS、播放与打断 |
+| 9～11 | 应用系统 | Conversation Manager、FastAPI/WebSocket、PyQt6 |
+| 12 | Jetson | 独立 ARM64 部署、离线问答和异常恢复 |
+| 13～14 | 性能与测试 | 全链路实测、模型组合对比、Mock 与实机测试矩阵 |
+| 15 | 最终交付 | 15 类技术文档、截图、性能报告、来源与许可证、GitHub 提交 |
+
+不在原始 Qwen 模型测试通过前提前微调，不以 TensorRT-LLM 安装作为第一版 Jetson 部署的前置条件。
+
+---
+
+## 13. 当前结论
+
+EdgeVoice-AI 已具备可复现的 Windows/WSL 项目初始化基础。关键成果是项目级 Python 3.11 隔离环境、可用的 CUDA PyTorch、实际 RTX 4060 FP16 运算、跨平台环境检查器、可重复执行的初始化脚本、第一阶段测试和故障处理记录。
+
+项目当前仍处于语音助手开发早期。Qwen、Whisper、TTS、对话管理、后端、前端和 Jetson 部署均未进入实质实现，不能宣称已经具备语音问答或离线运行能力。下一阶段应以原始 Qwen3-1.7B 的真实加载、中文生成、多轮对话和性能测量为核心，完成后再进入数据与微调工作。
+
+---
+
+## 附录 A：常用复现命令
+
+### Windows 初始化
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/init_windows.ps1
+```
+
+### WSL 初始化
+
+```bash
+cd /mnt/d/Qwen-Voice-Assistant
+bash scripts/init_wsl.sh
+```
+
+### Windows 检查与测试
+
+```powershell
+.venv-windows\Scripts\python.exe -m pytest -q
+.venv-windows\Scripts\python.exe scripts\check_environment.py --json
+```
+
+### WSL 检查与测试
+
+```bash
+.venv-wsl/bin/python -m pytest -q
+.venv-wsl/bin/python scripts/check_environment.py --require-cuda --cuda-test --json
+```
+
+### Jetson 实机检查
+
+```bash
+cd ~/EdgeVoice-AI
+bash deployment/jetson/health_check.sh
+```
+
+Jetson 命令目前仅作为后续实机操作说明，本报告不声称其已在设备上执行。

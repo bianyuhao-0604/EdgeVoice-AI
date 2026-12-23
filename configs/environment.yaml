@@ -1,0 +1,23 @@
+project:
+  name: EdgeVoice-AI
+  root: ..
+
+python:
+  required_minor: "3.11"
+
+paths:
+  models: models
+  logs: logs
+  cache: models/cache
+
+huggingface:
+  endpoint_env: HF_ENDPOINT
+  default_endpoint: https://huggingface.co
+  mirror_endpoint: https://hf-mirror.com
+
+runtime:
+  device: auto
+  dtype: auto
+  max_context_length: 2048
+  max_new_tokens: 512
+  gpu_memory_fraction: 0.85

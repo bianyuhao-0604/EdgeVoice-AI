@@ -1,0 +1,8 @@
+-r inference.txt
+
+# Compatibility and QLoRA execution are verified in the fine-tuning phase.
+peft>=0.15,<2.0
+trl>=0.15,<2.0
+datasets>=3.0,<6.0
+bitsandbytes>=0.45,<2.0
+tensorboard>=2.16,<3.0

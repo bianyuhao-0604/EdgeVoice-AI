@@ -1,0 +1,5 @@
+-r base.txt
+
+# ARM64-compatible application dependencies are pinned after Jetson validation.
+# llama.cpp, whisper.cpp, CUDA and TensorRT components use separate Jetson scripts.
+# Never substitute x86_64 wheels on Jetson.
