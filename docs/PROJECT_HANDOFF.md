@@ -1,14 +1,14 @@
 # EdgeVoice-AI 新会话项目交接
 
-最后更新：2026-12-23（第六阶段结果审读与发布收尾中）
+最后更新：2026-12-23（第六阶段已发布，第七阶段 Whisper ASR 待实施）
 
 ## 1. 新会话首先做什么
 
-1. 阅读本文件、`docs/08_MODEL_QUANTIZATION.md` 和 `evaluation/gguf_quantization_results.json`。
-2. 第六阶段 F16/Q4 中文生成、llama-bench 和困惑度基准已经全部完成，JSON 状态为 `status: passed`，无需再次启动 benchmark。
-3. F16/Q4 输出审读及第六阶段文档、README、项目开发报告和 CHANGELOG 已更新。
-4. 运行完整测试与提交前检查，提交并推送第六阶段，核验下一次 GitHub Actions。
-5. 当前第六阶段文件和本交接文档尚未提交。最后已推送 GitHub 的提交是 `de6fa32`。
+1. 第六阶段功能提交 `9ee0cb1` 已推送，GitHub Actions 运行 `51279857521` 成功。
+2. F16/Q4 输出审读、文档、Windows/WSL 各 67 项测试和 37 个质量子测试均已完成；不要重跑 GGUF benchmark。
+3. 直接进入第七阶段 Whisper ASR：固定 whisper.cpp、准备带哈希校验的资产、实现 WAV/麦克风/VAD/JSON 识别封装。
+4. 使用同一批真实中文、中英文混合和静音音频比较 Tiny/Base/Small，保存 CER、延迟、RTF 和原始文本后再选型。
+5. 第七阶段完成后更新 README/报告/CHANGELOG/本交接，运行双环境测试并提交推送、核验 CI。
 
 ## 2. 项目目标与长期规则
 
@@ -26,36 +26,21 @@
 
 仓库：https://github.com/bianyuhao-0604/EdgeVoice-AI
 
-默认分支：`main`。本地与远端在第六阶段改动之前保持同步。
+默认分支：`main`。第六阶段功能提交和远端已同步，本次仅追加 CI 证据文档。
 
 最近提交：
 
 ```text
+9ee0cb1 feat: complete GGUF quantization milestone     # Actions 51279857521 passed
 de6fa32 feat: evaluate QLoRA and merge full model       # CI #7 passed
 e0e6b66 feat: complete QLoRA fine-tuning with best adapter # CI #6 passed
 f34d443 feat: build validated Chinese voice assistant dataset # CI #5 passed
 2d998fc feat: deploy and benchmark Qwen3-1.7B locally  # CI #4 passed
 ```
 
-CI #1 至 #7 均成功。GitHub 推送使用 Git Credential Manager；GitHub CLI 已安装但设备 OAuth 曾因 TLS 超时未成功，不要假设 `gh auth status` 已登录。
+CI #1 至 #8 均成功。GitHub 推送使用 Git Credential Manager；GitHub CLI 已安装但设备 OAuth 曾因 TLS 超时未成功，不要假设 `gh auth status` 已登录。公共只读 API 可用于查询 Actions，不要求 `gh` 登录。
 
-当前第六阶段未提交文件：
-
-```text
-.github/workflows/ci.yml
-deployment/jetson/build_llama_cpp.sh
-deployment/scripts/convert_gguf.sh
-deployment/scripts/prepare_llama_cpp.sh
-docs/08_MODEL_QUANTIZATION.md
-evaluation/gguf_perplexity_text.txt
-evaluation/gguf_quantization_results.json
-requirements/gguf.txt
-scripts/benchmark_gguf.py
-scripts/gguf_utils.py
-tests/test_gguf_utils.py
-```
-
-本交接文件也是第六阶段期间新增，后续可随第六阶段或单独 docs 提交。
+第六阶段代码、量化结果和文档已包含在 `9ee0cb1`；原始模型、GGUF、工具和日志仍被 Git 忽略。
 
 ## 4. 实际开发环境
 
@@ -227,7 +212,7 @@ Q4 大小降低 67.876343%，同时 CPU tg64 从 14.14 提升至 34.57 t/s；PPL
 2. 已更新 `docs/08_MODEL_QUANTIZATION.md`，同时记录体积、速度、PPL 和质量边界。
 3. 已同步 README、项目开发报告、CHANGELOG、第三方说明和本交接文档。
 4. Windows/WSL 最终测试均已通过：各 `67 passed, 37 subtests passed`；环境、CLI、脚本语法和 `git diff --check` 均通过，未重跑任何 GGUF 基准。
-5. 随后提交、推送、核验下一次 GitHub Actions，再进入第七阶段 Whisper ASR。
+5. 功能提交 `9ee0cb1` 已推送，Actions `51279857521` 已成功；现在进入第七阶段 Whisper ASR。
 
 ## 7. 常用命令
 
