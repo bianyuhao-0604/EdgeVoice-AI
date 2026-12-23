@@ -60,6 +60,8 @@ jobs:
           python scripts/benchmark_whisper.py --help
           python scripts/download_github_asset.py --help
           python scripts/download_tts.py --help
+          python voice/speak.py --help
+          python scripts/benchmark_tts.py --help
 
       - name: Run CPU-safe environment check
         run: python scripts/check_environment.py
