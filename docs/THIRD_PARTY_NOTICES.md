@@ -63,4 +63,13 @@ llama.cpp 上游代码、预编译二进制和动态库保留其原始许可与�
 - NumPy 用于 PCM16 数据转换，许可证为 BSD-3-Clause。
 - 当前基准中文 WAV 由 Windows 自带的 Microsoft Huihui Desktop（zh-CN）生成，仅作为本地 ASR 测试输入，不进入 Git，也不作为本项目 TTS 模型或许可证成果。
 
-后续引入 TTS、其他数据集和其他模型时，将在实际引入前补充来源、版本和许可证核验结果。
+## Melo TTS 与 sherpa-onnx
+
+- MeloTTS 来源：https://github.com/myshell-ai/MeloTTS ，版权归 MyShell.ai，模型包内许可证为 MIT。
+- 当前模型：`vits-melo-tts-zh_en`，中英文单女声，官方转换包来自 https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models 。
+- 官方归档 SHA-256：`826530766943389dad1512371db97997f51676922039268178105d79b5db8217`。
+- sherpa-onnx 来源：https://github.com/k2-fsa/sherpa-onnx ，许可证为 Apache-2.0。
+- soundfile 来源：https://github.com/bastibe/python-soundfile ，许可证为 BSD-3-Clause；其 libsndfile 组件使用 LGPL 许可。
+- 模型、生成 WAV 和运行日志不进入 Git，原始模型与组件许可证不随本项目 MIT 许可证改变。
+
+后续引入其他数据集和模型时，将在实际引入前补充来源、版本和许可证核验结果。

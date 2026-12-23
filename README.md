@@ -7,7 +7,7 @@
 
 EdgeVoice-AI 是面向 NVIDIA Jetson AGX Orin 64GB 的本地中文语音助手项目。目标链路为 USB 麦克风 → VAD → Whisper → Qwen3-1.7B → 中文 TTS → 扬声器，并包含 LoRA/QLoRA 微调、GGUF 量化、FastAPI、PyQt6 和性能评估。
 
-当前**第七阶段 Whisper ASR 已完成文件识别与 Windows/WSL 评估**：whisper.cpp、Silero VAD、中文/混合音频基准和 Small 默认模型均已实现，Windows CUDA 与 UM10 手动真实人声识别已实测。sounddevice 直采仍需调整。下一阶段是中文 TTS；后端、前端和 Jetson 部署尚未实现。
+当前**第八阶段中文 TTS 已完成 Windows/WSL 实测**：sherpa-onnx Melo 中英文模型、离线 CLI、PCM16 WAV、性能基准和 Whisper 回读均已实现。基础中文回读较好，混合术语失真明显，不能只按 RTF 判断可用性。下一阶段是多轮对话管理；后端、前端和 Jetson 部署尚未实现。
 
 ## 当前实测环境
 
@@ -105,6 +105,15 @@ export HF_HUB_DISABLE_XET=1
 - 模型对比样本由本机中文系统语音生成；补充的 UM10 Windows 手动真实人声已识别成功，RTF **0.144856**，但 Python/LoRA 术语仍误识别，sounddevice 直采仍需调整。
 - 安装、CLI、指标和完整边界见 [Whisper ASR 文档](docs/09_WHISPER_ASR.md)、[评估报告](evaluation/whisper_asr_report.md) 与 [CUDA 结果](evaluation/whisper_asr_results.json)。
 
+## 中文与中英文混合 TTS
+
+- 使用 sherpa-onnx + `vits-melo-tts-zh_en`，默认 CPU，离线生成 44.1 kHz 单声道 PCM16 WAV。
+- `voice/speak.py` 支持单条文本、语速、speaker、输出 WAV 和 JSON；`scripts/benchmark_tts.py` 保存性能与 Whisper 回读。
+- 三个案例总音频 12.493333 秒、合成 wall 4.114318 秒，RTF **0.329321**。
+- 基础中文回读 CER 0.071429，数字案例 0.153846；混合术语案例 CER **0.750000**，存在明显发音/回读失真，未宣称自然度或术语可用性通过。
+- 模型、生成 WAV 和日志不进入 Git；Jetson、扬声器、连续播放和完整语音问答仍待验证。
+- 详见 [中文 TTS 文档](docs/10_CHINESE_TTS.md)、[评估报告](evaluation/tts_report.md) 和 [结构化结果](evaluation/tts_results.json)。
+
 ## 开发规范与持续更新
 
 - `main` 用于保存经过验证的开发里程碑。
@@ -154,7 +163,7 @@ datasets/      数据集
 models/        本地模型（被 Git 忽略）
 training/      微调
 inference/     Qwen 推理
-voice/         Whisper ASR、VAD 和音频（TTS 待实现）
+voice/         Whisper ASR、Melo TTS、VAD 和音频
 backend/       FastAPI
 frontend/      PyQt6
 deployment/    Windows、Jetson 与通用部署脚本

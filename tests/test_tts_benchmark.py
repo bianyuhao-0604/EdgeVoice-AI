@@ -38,6 +38,7 @@ class TTSBenchmarkTests(unittest.TestCase):
             synthesizer=lambda text, output, config: synthesis,
             roundtrip_config=whisper_config,
             transcriber=lambda path, config: TranscriptionResult("你好", 2.0, 1.0, 0.5),
+            resampler=lambda input_path, output_path: output_path,
         )
 
         self.assertEqual(report["cases"][0]["whisper_text"], "你好")

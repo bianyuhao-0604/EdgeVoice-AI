@@ -1,6 +1,6 @@
 # EdgeVoice-AI 新会话项目交接
 
-最后更新：2026-12-23（第七阶段已发布，第八阶段中文 TTS 待实施）
+最后更新：2026-12-23（第八阶段中文 TTS 已完成实测，发布收尾中）
 
 ## 1. 新会话首先做什么
 
@@ -8,7 +8,7 @@
 2. 第七阶段 whisper.cpp、Silero VAD、中文 ASR CLI、CPU/CUDA 基准和 Small 选型已完成，不要重复下载模型或重跑既有基准。
 3. 完整 CUDA 结果为 `evaluation/whisper_asr_results.json`，Windows/WSL CPU 结果和评估报告均已保存；最终双环境各 `102 passed, 40 subtests passed`。
 4. UM10 Windows 手动真实人声已由 Small + CUDA + VAD 成功识别，证据为 `evaluation/whisper_um10_result.json`；sounddevice 直采仍需调整。
-5. 下一阶段是第八阶段中文 TTS，同时补充更多真实人声/噪声评估并修复直采。
+5. 第八阶段 Melo TTS 已完成真实 WAV 与回读，当前进行最终文档、测试、提交推送和 CI；之后进入第九阶段多轮对话管理。
 
 ## 2. 项目目标与长期规则
 
@@ -31,6 +31,11 @@
 最近提交：
 
 ```text
+454b821 feat: add Melo TTS CLI and benchmark         # 本地，待里程碑推送
+596720f feat: add local Melo speech synthesis        # 本地，待里程碑推送
+837e2f9 feat: add pinned Melo TTS asset preparation  # 本地，待里程碑推送
+b2c749f docs: plan Melo Chinese TTS implementation   # 本地，待里程碑推送
+60497b6 docs: design Melo Chinese TTS stage          # 本地，待里程碑推送
 d04d645 feat: add verified Whisper ASR milestone      # CI #10 passed
 c44df0d feat: add local Whisper transcription pipeline
 eab3431 feat: add pinned Whisper runtime preparation
@@ -229,7 +234,17 @@ Q4 大小降低 67.876343%，同时 CPU tg64 从 14.14 提升至 34.57 t/s；PPL
 - sounddevice 直采仍需调整；不得宣称 Jetson ASR 已通过。
 - 下一阶段是第八阶段中文 TTS，同时需要修复直采和补充更多真实人声评估。
 
-## 8. 常用命令
+## 8. 第八阶段中文 TTS 结果
+
+- 固定 `vits-melo-tts-zh_en` 归档 167,218,472 字节，SHA-256 `826530766943389dad1512371db97997f51676922039268178105d79b5db8217`。
+- 实现 sherpa-onnx 离线合成、44.1 kHz 单声道 PCM16、`voice/speak.py` 和三案例基准。
+- 总音频 12.493333 秒、wall 4.114318 秒、RTF 0.329321；Windows/WSL 真实 WAV 均通过。
+- 回读 CER：基础中文 0.071429、数字 0.153846、混合术语 0.750000，术语失真不得隐藏。
+- 结果：`evaluation/tts_results.json`、`evaluation/tts_report.md`；文档：`docs/10_CHINESE_TTS.md`。
+- 模型、WAV 和日志不进入 Git；Jetson、扬声器、连续播放和主观听音未验证。
+- 下一阶段是第九阶段多轮对话管理，连接 ASR → Qwen → TTS 并处理打断和会话状态。
+
+## 9. 常用命令
 
 测试：
 
@@ -238,7 +253,7 @@ Q4 大小降低 67.876343%，同时 CPU tg64 从 14.14 提升至 34.57 t/s；PPL
 wsl.exe -d Ubuntu -- bash -lc 'cd /mnt/d/Qwen-Voice-Assistant && .venv-wsl/bin/python -m pytest -q'
 ```
 
-当前测试规模：102 项 + 40 个子测试（37 个数据质量回归、3 个录音时长边界）。Windows/WSL 第七阶段最终完整测试均已通过；CI 不需要模型、音频设备或 CUDA。
+当前测试规模：119 项 + 43 个子测试（37 个数据质量回归、3 个录音时长边界、3 个 TTS 参数边界）。Windows/WSL 第八阶段最终完整测试均已通过；CI 不需要模型、音频设备或 CUDA。
 
 GGUF 准备与转换：
 

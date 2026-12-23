@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "timestamp_utc": "2026-12-23T10:03:51.525139+00:00",
+  "status": "passed",
+  "model_dir": "D:\\Qwen-Voice-Assistant\\models\\tts\\vits-melo-tts-zh_en",
+  "cases": [
+    {
+      "name": "zh-basic",
+      "text": "你好，我是你的本地中文语音助手。",
+      "output_path": "D:\\Qwen-Voice-Assistant\\logs\\tts\\zh-basic.wav",
+      "sample_rate": 44100,
+      "samples": 109100,
+      "audio_seconds": 2.473923,
+      "wall_seconds": 0.862121,
+      "real_time_factor": 0.348483,
+      "roundtrip_audio_path": "D:\\Qwen-Voice-Assistant\\logs\\tts\\roundtrip\\zh-basic-16k.wav",
+      "whisper_text": "你好 我是你的本地中文語音助手",
+      "whisper_character_error_rate": 0.071429
+    },
+    {
+      "name": "mixed-terms",
+      "text": "请用Python解释什么是LoRA，并简要介绍YOLO目标检测算法。",
+      "output_path": "D:\\Qwen-Voice-Assistant\\logs\\tts\\mixed-terms.wav",
+      "sample_rate": 44100,
+      "samples": 218624,
+      "audio_seconds": 4.95746,
+      "wall_seconds": 1.616184,
+      "real_time_factor": 0.32601,
+      "roundtrip_audio_path": "D:\\Qwen-Voice-Assistant\\logs\\tts\\roundtrip\\mixed-terms-16k.wav",
+      "whisper_text": "使用拍攤錦是什麽勢高人並且要接受YYL目標檢測算法",
+      "whisper_character_error_rate": 0.75
+    },
+    {
+      "name": "numbers",
+      "text": "今天是2026年12月23日，会议在下午3点30分开始。",
+      "output_path": "D:\\Qwen-Voice-Assistant\\logs\\tts\\numbers.wav",
+      "sample_rate": 44100,
+      "samples": 223232,
+      "audio_seconds": 5.06195,
+      "wall_seconds": 1.636013,
+      "real_time_factor": 0.323198,
+      "roundtrip_audio_path": "D:\\Qwen-Voice-Assistant\\logs\\tts\\roundtrip\\numbers-16k.wav",
+      "whisper_text": "今天12点26年12月23日位于在下午3点30分开始",
+      "whisper_character_error_rate": 0.153846
+    }
+  ],
+  "summary": {
+    "audio_seconds": 12.493333,
+    "wall_seconds": 4.114318,
+    "real_time_factor": 0.329321
+  },
+  "runtime": {
+    "provider": "cpu",
+    "threads": 2,
+    "speaker_id": 0,
+    "speed": 1.0,
+    "roundtrip_whisper": true,
+    "whisper_backend": "gpu"
+  }
+}

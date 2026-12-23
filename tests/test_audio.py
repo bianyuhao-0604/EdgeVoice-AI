@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
-from voice.audio import read_pcm16_wav, record_microphone, write_pcm16_wav
+from voice.audio import read_pcm16_wav, record_microphone, resample_pcm16, write_pcm16_wav
 
 
 class AudioTests(unittest.TestCase):
@@ -51,6 +51,25 @@ class AudioTests(unittest.TestCase):
 
             with self.assertRaisesRegex(ValueError, "PCM16"):
                 read_pcm16_wav(path)
+
+    def test_resample_pcm16_changes_sample_count_and_preserves_dtype(self):
+        samples = np.array([0, 1000, 2000, 3000], dtype=np.int16)
+
+        resampled = resample_pcm16(samples, 4, 8)
+
+        self.assertEqual(resampled.dtype, np.int16)
+        self.assertEqual(resampled.shape, (8,))
+        self.assertEqual(resampled[0], 0)
+        self.assertEqual(resampled[-1], 3000)
+
+    def test_read_allows_other_rates_when_expected_rate_is_unset(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "44k.wav"
+            write_pcm16_wav(path, np.zeros(441, dtype=np.int16), sample_rate=44100)
+
+            _, sample_rate = read_pcm16_wav(path, expected_sample_rate=None)
+
+            self.assertEqual(sample_rate, 44100)
 
     def test_microphone_recording_writes_mono_16khz_pcm16(self):
         class FakeSoundDevice:

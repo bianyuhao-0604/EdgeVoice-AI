@@ -15,6 +15,7 @@ if str(PROJECT_ROOT) not in sys.path:
 from scripts.benchmark_whisper import character_error_rate
 from scripts.download_whisper import SILERO_VAD
 from voice.asr import DEFAULT_EXECUTABLE, DEFAULT_MODEL
+from voice.audio import resample_wav
 from voice.speak import DEFAULT_MODEL_DIR
 from voice.tts import SynthesisResult, TTSConfig, synthesize
 from voice.whisper import WhisperConfig, transcribe
@@ -40,6 +41,7 @@ def benchmark_cases(
     output_dir: Path = PROJECT_ROOT / "logs" / "tts",
     roundtrip_config: WhisperConfig | None = None,
     transcriber: Callable[..., Any] = transcribe,
+    resampler: Callable[[Path, Path], Path] = resample_wav,
 ) -> dict[str, Any]:
     results: list[dict[str, Any]] = []
     for case in cases:
@@ -57,7 +59,9 @@ def benchmark_cases(
             "real_time_factor": result.real_time_factor,
         }
         if roundtrip_config is not None:
-            transcription = transcriber(result.output_path, roundtrip_config)
+            roundtrip_path = resampler(result.output_path, output_dir / "roundtrip" / f"{case.name}-16k.wav")
+            transcription = transcriber(roundtrip_path, roundtrip_config)
+            entry["roundtrip_audio_path"] = str(roundtrip_path)
             entry["whisper_text"] = transcription.text
             entry["whisper_character_error_rate"] = round(character_error_rate(case.text, transcription.text), 6)
         results.append(entry)
