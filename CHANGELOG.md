@@ -52,7 +52,7 @@
 - WSL Python 3.11.12、PyTorch 2.7.1+cu126 和 NumPy 2.4.6。
 - RTX 4060 Laptop GPU、compute capability 8.9 和实际 FP16 CUDA 运算。
 - Windows/WSL 各 67 项环境、下载、模型加载、对话、数据工具、训练、评估、合并和 GGUF 工具测试，另含 37 个质量回归子测试。
-- GitHub Actions CI #1 至 #15 的 Ubuntu/Windows Python 3.11 测试；第六至九阶段里程碑均通过，第九阶段 `2427653` 对应运行 `51312355454`。
+- GitHub Actions CI #1 至 #17 的 Ubuntu/Windows Python 3.11 测试；第六至十阶段里程碑均通过，第十阶段 `25edef2` 对应运行 `51318597178`。
 - Qwen BF16 五条真实基准：预热后平均约 30.54 Token/s，最大生成阶段 CUDA 已分配显存约 3.27 GiB。
 - Qwen FP16 在 Hugging Face/Transformers 离线模式下完成中文问答。
 - 第一版 3207 条数据通过独立验证：train 2880、validation 164、test 163，重复内容和 group 泄漏均为 0。
