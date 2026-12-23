@@ -1,6 +1,6 @@
 # EdgeVoice-AI 新会话项目交接
 
-最后更新：2026-12-23（第八阶段中文 TTS 已完成实测，发布收尾中）
+最后更新：2026-12-23（第八阶段已发布，第九阶段多轮对话管理待实施）
 
 ## 1. 新会话首先做什么
 
@@ -8,7 +8,7 @@
 2. 第七阶段 whisper.cpp、Silero VAD、中文 ASR CLI、CPU/CUDA 基准和 Small 选型已完成，不要重复下载模型或重跑既有基准。
 3. 完整 CUDA 结果为 `evaluation/whisper_asr_results.json`，Windows/WSL CPU 结果和评估报告均已保存；最终双环境各 `102 passed, 40 subtests passed`。
 4. UM10 Windows 手动真实人声已由 Small + CUDA + VAD 成功识别，证据为 `evaluation/whisper_um10_result.json`；sounddevice 直采仍需调整。
-5. 第八阶段 Melo TTS 已完成真实 WAV 与回读，当前进行最终文档、测试、提交推送和 CI；之后进入第九阶段多轮对话管理。
+5. 第八阶段里程碑 `61b7a15` 已推送，CI #13 成功；下一阶段是第九阶段多轮对话管理。
 
 ## 2. 项目目标与长期规则
 
@@ -26,16 +26,17 @@
 
 仓库：https://github.com/bianyuhao-0604/EdgeVoice-AI
 
-默认分支：`main`。第六、七阶段代码和里程碑提交均已同步，本次仅追加第七阶段 CI 证据文档。
+默认分支：`main`。第六、七、八阶段代码和里程碑提交均已同步，本次仅追加第八阶段 CI 证据文档。
 
 最近提交：
 
 ```text
-454b821 feat: add Melo TTS CLI and benchmark         # 本地，待里程碑推送
-596720f feat: add local Melo speech synthesis        # 本地，待里程碑推送
-837e2f9 feat: add pinned Melo TTS asset preparation  # 本地，待里程碑推送
-b2c749f docs: plan Melo Chinese TTS implementation   # 本地，待里程碑推送
-60497b6 docs: design Melo Chinese TTS stage          # 本地，待里程碑推送
+61b7a15 feat: add verified Chinese TTS milestone     # CI #13 passed
+454b821 feat: add Melo TTS CLI and benchmark
+596720f feat: add local Melo speech synthesis
+837e2f9 feat: add pinned Melo TTS asset preparation
+b2c749f docs: plan Melo Chinese TTS implementation
+60497b6 docs: design Melo Chinese TTS stage
 d04d645 feat: add verified Whisper ASR milestone      # CI #10 passed
 c44df0d feat: add local Whisper transcription pipeline
 eab3431 feat: add pinned Whisper runtime preparation
@@ -46,9 +47,9 @@ f34d443 feat: build validated Chinese voice assistant dataset # CI #5 passed
 2d998fc feat: deploy and benchmark Qwen3-1.7B locally  # CI #4 passed
 ```
 
-CI #1 至 #10 均成功。GitHub 推送使用 Git Credential Manager；GitHub CLI 已安装但设备 OAuth 曾因 TLS 超时未成功，不要假设 `gh auth status` 已登录。公共 Actions 页面和只读 API 可用于查询，不要求 `gh` 登录。
+CI #1 至 #13 均成功。GitHub 推送使用 Git Credential Manager；GitHub CLI 已安装但设备 OAuth 曾因 TLS 超时未成功，不要假设 `gh auth status` 已登录。公共 Actions 页面和只读 API 可用于查询，不要求 `gh` 登录。
 
-第六阶段代码、量化结果和文档包含在 `9ee0cb1`；第七阶段代码、ASR 结果和文档包含在 `eab3431`、`c44df0d`、`d04d645`。原始模型、GGUF、工具、WAV 和日志仍被 Git 忽略。
+第六阶段成果包含在 `9ee0cb1`，第七阶段包含在 `eab3431`、`c44df0d`、`d04d645`，第八阶段包含在 `60497b6`、`b2c749f`、`837e2f9`、`596720f`、`454b821`、`61b7a15`。原始模型、GGUF、工具、WAV 和日志仍被 Git 忽略。
 
 ## 4. 实际开发环境
 
