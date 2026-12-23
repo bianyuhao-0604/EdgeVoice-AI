@@ -59,6 +59,7 @@ jobs:
           python voice/asr.py --help
           python scripts/benchmark_whisper.py --help
           python scripts/download_github_asset.py --help
+          python scripts/download_tts.py --help
 
       - name: Run CPU-safe environment check
         run: python scripts/check_environment.py
