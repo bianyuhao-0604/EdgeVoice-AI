@@ -7,8 +7,8 @@
 1. 第六阶段提交 `9ee0cb1`、第七阶段里程碑 `d04d645` 均已推送，CI #1 至 #10 成功。
 2. 第七阶段 whisper.cpp、Silero VAD、中文 ASR CLI、CPU/CUDA 基准和 Small 选型已完成，不要重复下载模型或重跑既有基准。
 3. 完整 CUDA 结果为 `evaluation/whisper_asr_results.json`，Windows/WSL CPU 结果和评估报告均已保存；最终双环境各 `102 passed, 40 subtests passed`。
-4. 真实麦克风两次未捕获有效语音，不能宣称 USB 麦克风或真实人声通过；当前样本是本机中文系统语音。
-5. 下一阶段是第八阶段中文 TTS，同时恢复真实麦克风并补充真实人声/噪声评估。
+4. UM10 Windows 手动真实人声已由 Small + CUDA + VAD 成功识别，证据为 `evaluation/whisper_um10_result.json`；sounddevice 直采仍需调整。
+5. 下一阶段是第八阶段中文 TTS，同时补充更多真实人声/噪声评估并修复直采。
 
 ## 2. 项目目标与长期规则
 
@@ -225,8 +225,9 @@ Q4 大小降低 67.876343%，同时 CPU tg64 从 14.14 提升至 34.57 t/s；PPL
 - Windows CUDA 包通过官方 SHA-256，`nvidia-smi --query-compute-apps` 已捕获真实 whisper-cli 进程。
 - 结果：`evaluation/whisper_asr_results.json`、`whisper_asr_windows_cpu_results.json`、`whisper_asr_wsl_cpu_results.json` 和 `whisper_asr_report.md`。
 - 文档：`docs/09_WHISPER_ASR.md`；模型、工具、WAV 和进程日志不进入 Git。
-- 真实麦克风两次无有效输入，模型样本为本机 Microsoft Huihui 中文系统语音；不得宣称 USB 麦克风、真实人声或 Jetson ASR 已通过。
-- 下一阶段是第八阶段中文 TTS，同时需要恢复麦克风和补充真实人声评估。
+- 模型对比样本为本机 Microsoft Huihui 中文系统语音；UM10 Windows 手动真实人声已识别成功，RTF 0.144856，证据为 `evaluation/whisper_um10_result.json`。
+- sounddevice 直采仍需调整；不得宣称 Jetson ASR 已通过。
+- 下一阶段是第八阶段中文 TTS，同时需要修复直采和补充更多真实人声评估。
 
 ## 8. 常用命令
 

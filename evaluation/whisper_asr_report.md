@@ -42,6 +42,8 @@ CUDA 完整结果见 `evaluation/whisper_asr_results.json`。Small CUDA 总 wall
 
 ## 硬件限制
 
-Windows 可枚举 Realtek 麦克风，但两次默认设备录音没有有效语音，第二次最大采样绝对值仅为 6。当前模型评估使用系统语音 WAV，不能据此宣称 USB 麦克风或真实人声链路已通过。固定时长录音与连续流式交互也需分别验证。
+早期 Realtek 默认输入的两次 sounddevice 录音没有有效语音，第二次最大采样绝对值仅为 6；UM10 接入后，sounddevice 直采仍存在低电平和 VAD 空文本问题，需继续调整。
+
+补充的 UM10 Windows 手动录音为 10 秒、16 kHz 单声道 PCM16，最大采样绝对值 27694、RMS 2806.792697。Small + CUDA + VAD 实际输出“你好,这是一段麦克风测试请用Pattern解释什么是LOWROW清空当前对话”，wall 1.448562 秒、RTF 0.144856。证据见 `evaluation/whisper_um10_result.json`。这验证 UM10 手动录音到 ASR 的链路，但不替代 sounddevice 直采修复，也不代表不同说话人和噪声场景已经覆盖。
 
 Jetson 仅有固定版本 ARM64 CUDA 构建脚本和语法检查，尚无实机 ASR 结果。

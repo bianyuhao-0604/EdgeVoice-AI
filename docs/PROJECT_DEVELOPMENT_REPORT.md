@@ -9,7 +9,7 @@
 | 文档版本 | v0.7 |
 | 报告日期 | 2026-12-23 |
 | 当前开发阶段 | 第七阶段：Whisper 文件识别、VAD 和 Windows/WSL CPU/CUDA 评估已完成 |
-| 总体状态 | 文本 LLM、GGUF 与本地 ASR 已运行；真实麦克风、TTS 和完整语音助手尚未形成 |
+| 总体状态 | 文本 LLM、GGUF 与本地 ASR 已运行；UM10 手动录音通过，TTS 和完整语音助手尚未形成 |
 
 ---
 
@@ -29,7 +29,7 @@ EdgeVoice-AI 的目标是构建一套可在 NVIDIA Jetson AGX Orin 64GB Develope
 
 第六阶段固定 llama.cpp b13642，从完整 BF16 Merged Model 生成并校验 GGUF v3 F16 与 Q4_K_M。Q4 大小减少 67.876343%，WSL CPU 8 threads 的 `tg64` 从 14.14 ± 2.84 提升至 34.57 ± 0.67 t/s；同一 163 条独立测试回答上的 PPL 从 14.2486 ± 0.63919 升至 14.7056 ± 0.65013，增幅 3.207333%。三组中文输出已逐条审读，保留过拟合提示未遵守“两句话”和 YOLO 技术表述简化等限制。完整证据见 `docs/08_MODEL_QUANTIZATION.md` 与 `evaluation/gguf_quantization_results.json`。
 
-第七阶段固定 whisper.cpp b5907，完成多语言 Tiny/Base/Small、Silero VAD、16 kHz PCM16、文件/麦克风 CLI、JSON 结果和中文 CER/RTF 基准。Small 宏平均 CER 为 0.183824，Windows CUDA/CPU 总 RTF 分别为 0.319710 和 0.776214，WSL CPU 为 2.633399；CUDA 进程已通过 `nvidia-smi --query-compute-apps` 捕获。真实麦克风两次未捕获有效语音，模型评估使用本机中文系统语音，未宣称真实人声或 USB 麦克风通过。详见 `docs/09_WHISPER_ASR.md` 和 `evaluation/whisper_asr_report.md`。
+第七阶段固定 whisper.cpp b5907，完成多语言 Tiny/Base/Small、Silero VAD、16 kHz PCM16、文件/麦克风 CLI、JSON 结果和中文 CER/RTF 基准。Small 宏平均 CER 为 0.183824，Windows CUDA/CPU 总 RTF 分别为 0.319710 和 0.776214，WSL CPU 为 2.633399；CUDA 进程已通过 `nvidia-smi --query-compute-apps` 捕获。模型对比使用本机中文系统语音，补充的 UM10 Windows 手动真实人声也已识别成功，RTF 0.144856；sounddevice 直采仍需调整。详见 `docs/09_WHISPER_ASR.md`、`evaluation/whisper_asr_report.md` 和 `evaluation/whisper_um10_result.json`。
 
 TTS、FastAPI、PyQt6 和 Jetson 部署尚未开展。Jetson 的 JetPack R36.4.7、TensorRT 10.3.0、USB 麦克风和扬声器信息来自项目目标环境描述，尚未通过实机脚本核验。
 
@@ -135,7 +135,7 @@ llama.cpp CUDA Backend on Jetson AGX Orin
 | 训练 | PyTorch、Transformers、PEFT、TRL、Datasets、bitsandbytes | QLoRA 实机训练、评估与合并已完成 |
 | 基础推理 | Transformers、Qwen3-1.7B、FP16/BF16 | WSL CUDA 实测完成 |
 | Jetson LLM | llama.cpp CUDA、GGUF Q4_K_M | F16/Q4 与 WSL CPU 基准完成；Jetson CUDA 待实测 |
-| ASR | whisper.cpp、Whisper Tiny/Base/Small、Silero VAD | 文件识别与 Windows/WSL CPU/CUDA 评估完成，默认 Small；真实麦克风待修复 |
+| ASR | whisper.cpp、Whisper Tiny/Base/Small、Silero VAD | 文件识别与 CPU/CUDA 评估完成，默认 Small；UM10 手动录音通过，直采待调整 |
 | TTS | sherpa-onnx、Piper 或其他 ARM64 中文离线方案 | 未开始，方案未定型 |
 | 后端 | FastAPI、Uvicorn、WebSocket、Pydantic、Asyncio | 未开始 |
 | 前端 | PyQt6、QThread/异步 WebSocket | 未开始 |
@@ -208,13 +208,13 @@ Windows 全局 CPU PyTorch 未被修改。项目使用 `.venv-windows` 完成配
 | 4 | LoRA/QLoRA 微调 | **已完成，实机训练通过** | 2 epochs、720 steps、最佳验证 Loss 1.289399、最佳 Adapter 已保存 |
 | 5 | 模型评估与权重合并 | **已完成，含人工质量限制** | test Loss 降低 53%、22 案例审读、Merged Model 已生成并运行 |
 | 6 | GGUF 转换与 Q4_K_M 量化 | **已完成，WSL CPU 实测通过** | F16/Q4 文件、中文生成、llama-bench、PPL 和质量审读均已保存 |
-| 7 | Whisper ASR | **文件识别与 CPU/CUDA 评估已完成** | 默认 Small；Silero VAD；真实麦克风和真实人声仍待验收 |
+| 7 | Whisper ASR | **文件识别与 CPU/CUDA 评估已完成** | 默认 Small；UM10 手动真实人声通过；sounddevice 直采待调整 |
 | 8 | 中文 TTS | 未开始 | 无项目 TTS 模型或 WAV 输出 |
 | 9 | 多轮对话管理 | **进行中，基础版已实现** | 多轮、Token 裁剪、清空、保存恢复；中断和完整会话策略待扩展 |
 | 10 | FastAPI 后端 | 未开始 | `backend/` 为占位目录 |
 | 11 | PyQt6 前端 | 未开始 | `frontend/` 为占位目录 |
 | 12 | Jetson 部署 | 未开始 | 仅健康检查脚本已准备 |
-| 13 | 性能优化与评估 | **进行中** | Qwen、GGUF 和 Whisper CPU/CUDA 指标已测；真实人声、TTS、整链路和 Jetson 未测 |
+| 13 | 性能优化与评估 | **进行中** | Qwen、GGUF 和 Whisper CPU/CUDA 指标已测；更多真实人声、TTS、整链路和 Jetson 未测 |
 | 14 | 自动化测试 | **进行中** | 当前 102 项测试及 40 个子测试覆盖环境、数据、训练、评估、GGUF 与 ASR |
 | 15 | 文档与 GitHub 交付 | **进行中** | 公开仓库、README、环境文档和本报告已建立，持续完善 |
 
@@ -362,7 +362,7 @@ BF16 冷加载 169.912295 秒，五条用例共生成 838 Token；排除首次�
 - `voice/audio.py` 实现 16 kHz 单声道 PCM16 读写与有界 sounddevice 采集；`voice/whisper.py` 实现 VAD/GPU 命令、动态库环境和 JSON 转写。
 - `voice/asr.py` 提供文件或固定时长录音输入；`scripts/benchmark_whisper.py` 保存 CER、RTF、原始文本和后端日志。
 - Windows/WSL CPU 与 Windows CUDA 三模型结果已保存，Small 以宏平均 CER 0.183824 选型，CUDA 总 RTF 0.319710。
-- 真实麦克风两次未捕获有效语音，样本采用本机中文系统语音，硬件边界和术语/繁简错误均已公开。
+- 模型对比样本采用本机中文系统语音；UM10 手动真实人声已识别成功，sounddevice 直采和术语/繁简错误边界均已公开。
 - `deployment/jetson/build_whisper_cpp.sh` 提供固定版本 ARM64 CUDA 构建入口，未实机执行。
 
 ---
@@ -418,7 +418,7 @@ WSL 最终环境报告记录：
 - GGUF 三组中文生成、llama-bench 和 163 条独立测试回答 PPL 已实测；Q4 `tg64` 为 34.57 ± 0.67 t/s，PPL 增幅为 3.207333%。
 - Whisper Tiny/Base/Small 的 Windows/WSL CPU 与 Windows CUDA 识别均已实测，Small 宏平均 CER 0.183824、CUDA 总 RTF 0.319710。
 - `nvidia-smi --query-compute-apps` 在实际识别期间捕获到 CUDA whisper-cli；静音样本无文本。
-- Realtek 默认麦克风两次未捕获有效语音，当前结果不能替代真实麦克风和人声验收。
+- UM10 Windows 手动真实人声已由 Small + CUDA + VAD 识别成功，wall 1.448562 秒、RTF 0.144856；sounddevice 直采仍需调整。
 - `scripts/init_wsl.sh`、llama.cpp 准备/转换脚本和 Jetson 健康检查/CUDA 构建脚本的 `bash -n` 检查通过。
 - `scripts/init_windows.ps1` 的 PowerShell 语法解析通过。
 - 配置不存在时检查器返回码 2。
@@ -436,7 +436,7 @@ WSL 最终环境报告记录：
 - 4-bit NF4 回退、TTS、API、WebSocket 和模型卸载测试尚未实际执行；QLoRA、GGUF 和 Whisper 文件识别已真实执行。
 - GGUF 实测来自 WSL x86_64 CPU，llama.cpp/whisper.cpp Jetson 脚本都需要 ARM64 实机验证。
 - 三组 GGUF 中文提示仅用于基础质量对照，不能证明量化前后全面质量等价。
-- Whisper 样本为本机系统语音和数字静音，真实麦克风、真实人声、噪声与连续端点控制仍待验证。
+- Whisper 对比样本为本机系统语音和数字静音；UM10 手动真实人声已验证，更多说话人、噪声、sounddevice 直采与连续端点控制仍待验证。
 
 ---
 
@@ -504,15 +504,15 @@ D:\Qwen-Voice-Assistant\
 | GGUF 转换 | **WSL 实测通过** | F16 GGUF v3 已生成，大小和 SHA-256 已保存 |
 | Q4_K_M 量化 | **WSL CPU 实测通过** | 体积减少 67.876343%，中文、性能与 PPL 对比已保存 |
 | Jetson 成功加载模型 | 未开始 | 无实机模型部署 |
-| Whisper 中文识别 | **文件与 Windows CUDA 实测通过** | Small 默认、CER/RTF 和逐例原文已保存；真实人声待补充 |
+| Whisper 中文识别 | **文件与 Windows CUDA 实测通过** | Small 默认、CER/RTF 和逐例原文已保存；UM10 手动真实人声通过 |
 | 中文 TTS 生成语音 | 未开始 | 无项目中文 TTS 模型和生成 WAV |
-| USB 麦克风采集 | **未通过当前录音检查** | 两次 Realtek 默认输入无有效语音，待设备/权限排查及 Jetson 验证 |
+| USB 麦克风采集 | **UM10 手动录音通过** | Windows 手动 WAV 已识别；sounddevice 直采和 Jetson 设备仍待验证 |
 | 扬声器播放 | 未开始 | 待硬件测试 |
 | 多轮连续对话 | **文本模式实测通过** | 两轮 YOLO 对话正确承接上下文；语音连续对话待开发 |
 | FastAPI 正常运行 | 未开始 | 后端未实现 |
 | PyQt6 正常运行 | 未开始 | 前端未实现 |
 | 断网语音问答 | 未开始 | 完整链路未形成 |
-| 实际性能评估 | **进行中** | Qwen、GGUF 和 Whisper CPU/CUDA 指标已测；真实人声、TTS、整链路和 Jetson 未测 |
+| 实际性能评估 | **进行中** | Qwen、GGUF 和 Whisper CPU/CUDA 指标已测；更多真实人声、TTS、整链路和 Jetson 未测 |
 | 完整 GitHub 文档 | 进行中 | 公开仓库和初始文档已建立，随里程碑持续更新 |
 | Windows/WSL 开发基础环境 | **本地范围通过** | 初始化、测试和 CUDA 实测证据齐全 |
 | Jetson 基础环境检查 | 待实机 | 脚本已准备，未连接设备 |
@@ -557,10 +557,10 @@ Q4_K_M 显著降低模型大小并提高本次 WSL CPU 吞吐量，但 PPL 上�
 2. 实现文本到 16 kHz 或目标采样率 WAV 的本地合成接口，保留结构化音频和性能指标。
 3. 用中文、英文缩写、数字和多轮回答测试可懂度、延迟、资源占用与异常文本。
 4. 验证 Windows/WSL 的真实 WAV 输出，准备 Jetson 独立构建或运行入口，实机前不声明 ARM64 成功。
-5. 排查并恢复真实麦克风输入，补充真实人声 ASR 样本，再逐步连接 ASR → Qwen → TTS 链路。
+5. 调整 sounddevice 直采，补充更多真实人声 ASR 样本，再逐步连接 ASR → Qwen → TTS 链路。
 6. 更新文档、运行 Windows/WSL 全量测试并核验 GitHub Actions。
 
-第七阶段 Whisper 文件识别和 CPU/CUDA 基准已经保存，后续不重复下载既有模型或重跑基准；真实麦克风问题单独立项验证。
+第七阶段 Whisper 文件识别和 CPU/CUDA 基准已经保存，后续不重复下载既有模型或重跑基准；sounddevice 直采问题单独验证。
 
 ### 12.2 后续阶段顺序
 
@@ -584,7 +584,7 @@ Q4_K_M 显著降低模型大小并提高本次 WSL CPU 吞吐量，但 PPL 上�
 
 EdgeVoice-AI 已具备可复现的 Windows/WSL 开发基础、真实运行的 Qwen3-1.7B、完整 GGUF 量化证据和本地 Whisper ASR。项目已完成 QLoRA 训练评估、完整权重合并、F16/Q4_K_M 对比，以及 whisper.cpp Tiny/Base/Small 的 Windows/WSL CPU 和 Windows CUDA 评估；Small 已按 CER 选型。
 
-项目尚未形成完整语音助手。真实麦克风两次未捕获有效语音，TTS、后端、前端和 Jetson 部署未实现；当前 ASR 样本来自本机系统语音。下一阶段进入中文 TTS，同时继续恢复真实麦克风和补充真实人声验收。
+项目尚未形成完整语音助手。TTS、后端、前端和 Jetson 部署未实现；ASR 对比样本来自本机系统语音，UM10 手动真实人声已验证，sounddevice 直采仍需调整。下一阶段进入中文 TTS，同时继续补充真实人声和噪声验收。
 
 ---
 

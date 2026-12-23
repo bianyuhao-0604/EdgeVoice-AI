@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "capture": {
+    "device": "UM10",
+    "method": "Windows manual recording",
+    "source_audio": "logs/asr/um10-test.wav",
+    "audio_committed": false
+  },
+  "audio": {
+    "sample_rate": 16000,
+    "channels": 1,
+    "format": "PCM16",
+    "duration_seconds": 10.0,
+    "maximum_absolute_sample": 27694,
+    "rms": 2806.7926972703203
+  },
+  "runtime": {
+    "whisper_cpp_tag": "b5907",
+    "model": "small",
+    "vad": "silero-v6.2.0",
+    "requested_backend": "gpu",
+    "threads": 4
+  },
+  "reference": "你好，这是一段麦克风测试。请用Python解释什么是LoRA。清空当前对话。",
+  "text": "你好,这是一段麦克风测试请用Pattern解释什么是LOWROW清空当前对话",
+  "wall_seconds": 1.448562,
+  "real_time_factor": 0.144856
+}

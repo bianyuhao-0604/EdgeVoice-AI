@@ -7,7 +7,7 @@
 
 EdgeVoice-AI 是面向 NVIDIA Jetson AGX Orin 64GB 的本地中文语音助手项目。目标链路为 USB 麦克风 → VAD → Whisper → Qwen3-1.7B → 中文 TTS → 扬声器，并包含 LoRA/QLoRA 微调、GGUF 量化、FastAPI、PyQt6 和性能评估。
 
-当前**第七阶段 Whisper ASR 已完成文件识别与 Windows/WSL 评估**：whisper.cpp、Silero VAD、中文/混合音频基准和 Small 默认模型均已实现，Windows CUDA 已实测。真实麦克风两次未捕获有效语音，仍待修复和真实人声验收。下一阶段是中文 TTS；后端、前端和 Jetson 部署尚未实现。
+当前**第七阶段 Whisper ASR 已完成文件识别与 Windows/WSL 评估**：whisper.cpp、Silero VAD、中文/混合音频基准和 Small 默认模型均已实现，Windows CUDA 与 UM10 手动真实人声识别已实测。sounddevice 直采仍需调整。下一阶段是中文 TTS；后端、前端和 Jetson 部署尚未实现。
 
 ## 当前实测环境
 
@@ -102,7 +102,7 @@ export HF_HUB_DISABLE_XET=1
 - Small 宏平均 CER 为 **0.183824**，低于 Base 0.387255 和 Tiny 0.475490，因此设为默认模型。
 - Windows CUDA 的 Small 总 RTF 为 **0.319710**，Windows CPU 为 0.776214，WSL CPU 为 2.633399；CUDA 进程已通过 `nvidia-smi --query-compute-apps` 捕获。
 - 静音样本均未产生文本；YOLO/LoRA 术语错误和繁简差异仍如实保留。
-- 当前样本由本机中文系统语音生成。真实麦克风两次未捕获有效输入，不能宣称 USB 麦克风或真实人声链路通过。
+- 模型对比样本由本机中文系统语音生成；补充的 UM10 Windows 手动真实人声已识别成功，RTF **0.144856**，但 Python/LoRA 术语仍误识别，sounddevice 直采仍需调整。
 - 安装、CLI、指标和完整边界见 [Whisper ASR 文档](docs/09_WHISPER_ASR.md)、[评估报告](evaluation/whisper_asr_report.md) 与 [CUDA 结果](evaluation/whisper_asr_results.json)。
 
 ## 开发规范与持续更新

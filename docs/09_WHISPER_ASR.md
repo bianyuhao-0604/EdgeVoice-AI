@@ -106,7 +106,11 @@ Windows 默认 GPU 时去掉 `--cpu`，并将可执行文件路径改为 `.tools
 
 本次三条语音由本机 Microsoft Huihui Desktop（zh-CN）生成，参考文本固定；另有一条 2 秒数字静音。WAV 均验证为 16 kHz 单声道 PCM16，原始音频和清单保存在被 Git 忽略的 `logs/asr/`。Microsoft 系统语音只用于生成 ASR 测试输入，不是本项目第八阶段 TTS 成果。
 
-Windows `sounddevice` 能枚举 Realtek 麦克风，默认输入索引为 1，但两次 8 秒真实录音均未捕获有效语音：第二次最大采样绝对值仅为 6（16-bit 满幅 32767）。因此当前不能把 USB/Realtek 麦克风采集标为实测通过。模型对比使用上述系统语音 WAV，不能替代真实人声、不同口音、噪声和麦克风链路验收。
+早期 Realtek 默认输入的两次 sounddevice 录音未捕获有效语音，第二次最大采样绝对值仅为 6（16-bit 满幅 32767）。接入 UM10 后，Windows 能识别并设为默认输入，但 sounddevice 直采电平仍偏低且 VAD 返回空文本，直采配置仍需调整。
+
+随后使用 Windows 手动录制 UM10 真实人声 `logs/asr/um10-test.wav`，文件为 10 秒、16 kHz 单声道 PCM16，最大采样绝对值 27694、RMS 2806.792697。Small + CUDA + Silero VAD 实际识别成功，wall 为 1.448562 秒、RTF 0.144856，输出为“你好,这是一段麦克风测试请用Pattern解释什么是LOWROW清空当前对话”。主要内容与“清空当前对话”正确，Python/LoRA 分别误为 Pattern/LOWROW。结构化证据为 `evaluation/whisper_um10_result.json`，原始音频不进入 Git。
+
+这证明 UM10 手动录音到 ASR 的链路可用，但不等于 sounddevice 直采问题已解决。模型对比使用上述系统语音 WAV，真实人声目前只有一条 UM10 样本，仍不能覆盖不同说话人、口音和噪声。
 
 ## 6. CPU 模型对比
 
@@ -148,10 +152,10 @@ Windows CUDA 12.4 x64 包已通过官方 SHA-256 校验并解压，实际 `whisp
 
 实际后端核验使用 `nvidia-smi --query-compute-apps=pid,process_name,used_memory --format=csv,noheader`，在连续识别期间捕获到 `.tools/whisper-bin/whisper-b5907-cuda/whisper-cli.exe`。当前 Windows 权限下显存列为 `[N/A]`，因此不记录未测得的显存数值。监控证据位于被 Git 忽略的 `logs/asr/cuda-nvidia-smi.log`，逐进程输出位于 `logs/asr/gpu/`。
 
-三种运行环境的识别 CER 完全一致，Small 继续作为默认模型；Windows CPU 与 CUDA 的 Small 总 RTF 均小于 1。真实麦克风和真实人声仍未通过，CUDA 实测不改变这一限制。
+三种运行环境的识别 CER 完全一致，Small 继续作为默认模型；Windows CPU 与 CUDA 的 Small 总 RTF 均小于 1。UM10 手动真实人声也已识别成功，但 sounddevice 直采仍需调整。
 
 ## 8. Jetson 与后续边界
 
 `deployment/jetson/build_whisper_cpp.sh` 固定同一 commit，要求 ARM64 并启用 `GGML_CUDA=ON`。脚本仅完成本地语法检查，尚未在 Jetson 执行，不能声明 Jetson ASR、CUDA 或性能已验证。
 
-后续需要恢复真实麦克风输入、补充真实人声与噪声样本、评估连续端点控制，并在第八阶段 TTS 和后续应用阶段接入完整语音链路。
+后续需要调整 sounddevice 直采配置、补充更多真实人声与噪声样本、评估连续端点控制，并在第八阶段 TTS 和后续应用阶段接入完整语音链路。
