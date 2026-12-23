@@ -6,9 +6,9 @@
 | 项目根目录 | `D:\Qwen-Voice-Assistant` |
 | GitHub 仓库 | https://github.com/bianyuhao-0604/EdgeVoice-AI |
 | 报告类型 | 阶段性完整开发报告 |
-| 文档版本 | v0.2 |
+| 文档版本 | v0.3 |
 | 报告日期 | 2026-12-23 |
-| 当前开发阶段 | 第二阶段：原始 Qwen3-1.7B 本地部署与实测已完成 |
+| 当前开发阶段 | 第三阶段：3207 条中文语音助手数据集已构建并通过独立验证 |
 | 总体状态 | 文本 LLM 已可本地运行，完整语音助手尚未形成 |
 
 ---
@@ -21,7 +21,9 @@ EdgeVoice-AI 的目标是构建一套可在 NVIDIA Jetson AGX Orin 64GB Develope
 
 第二阶段已完成原始 Qwen3-1.7B 的镜像下载、本地加载、Non-thinking 流式生成和中文多轮测试。BF16 基准包含中文问答、AI 技术问题、384 Token 长文本和两轮 YOLO 对话；预热后平均约 30.54 Token/s。FP16 本地问答也已在 Hugging Face 与 Transformers 离线模式下运行。原始结果见 `evaluation/qwen_base_benchmark.json`，质量分析见 `evaluation/qwen_base_report.md`。
 
-数据集构建、模型微调、模型合并、GGUF 转换、Whisper、TTS、FastAPI、PyQt6 和 Jetson 部署尚未开展。Jetson 的 JetPack R36.4.7、TensorRT 10.3.0、USB 麦克风和扬声器信息来自项目目标环境描述，尚未通过实机脚本核验。
+第三阶段已生成 3207 条第一版数据：210 条项目策划核心样本和 2997 条严格过滤的通用中文样本。训练、验证、测试分别保存，最终重复内容和 group 泄漏均为 0。构建经过多轮真实分层审读，37 个失败样例已转化为质量回归子测试，另将最终审读发现的 3 个样本 ID 固定加入黑名单。BELLE 派生数据保留 GPL-3.0 和研究用途限制，不宣称外部样本全部逐条人工核验。
+
+模型微调、模型合并、GGUF 转换、Whisper、TTS、FastAPI、PyQt6 和 Jetson 部署尚未开展。Jetson 的 JetPack R36.4.7、TensorRT 10.3.0、USB 麦克风和扬声器信息来自项目目标环境描述，尚未通过实机脚本核验。
 
 因此，本报告是覆盖总体设计和当前实施证据的阶段性报告，不是最终验收报告。
 
@@ -194,7 +196,7 @@ Windows 全局 CPU PyTorch 未被修改。项目使用 `.venv-windows` 完成配
 |---|---|---|---|
 | 1 | 项目初始化与环境检查 | **进行中，本地工作完成** | Windows/WSL 完成；Jetson 检查待执行 |
 | 2 | Qwen3-1.7B 基础部署 | **已完成，WSL 实测通过** | 本地下载、BF16/FP16、Non-thinking、流式生成和多轮测试 |
-| 3 | 中文语音助手数据集 | 未开始 | 无训练/验证/测试 JSONL |
+| 3 | 中文语音助手数据集 | **已完成第一版** | 3207 条、独立测试集、去重统计、分层审读和来源许可证记录 |
 | 4 | LoRA/QLoRA 微调 | 未开始 | 未安装或验证训练依赖 |
 | 5 | 模型评估与权重合并 | 未开始 | 无 Adapter、Merged Model |
 | 6 | GGUF 转换与 Q4_K_M 量化 | 未开始 | 无 GGUF 文件 |
@@ -205,10 +207,10 @@ Windows 全局 CPU PyTorch 未被修改。项目使用 `.venv-windows` 完成配
 | 11 | PyQt6 前端 | 未开始 | `frontend/` 为占位目录 |
 | 12 | Jetson 部署 | 未开始 | 仅健康检查脚本已准备 |
 | 13 | 性能优化与评估 | **进行中** | 原始 Qwen 文本性能已测；语音链路和 Jetson 未测 |
-| 14 | 自动化测试 | **进行中** | 当前 27 项测试覆盖环境、下载、对话、模型加载和流式指标 |
+| 14 | 自动化测试 | **进行中** | 当前 46 项测试及 37 个质量子测试覆盖环境、模型、数据和质量回归 |
 | 15 | 文档与 GitHub 交付 | **进行中** | 公开仓库、README、环境文档和本报告已建立，持续完善 |
 
-当前最直接的下一阶段是第三阶段中文语音助手数据集。Jetson 只读健康检查可在获得设备访问后补做；原始 Qwen 模型基线已经建立，后续微调必须使用该基线做对比。
+当前最直接的下一阶段是第四阶段 LoRA/QLoRA 微调。原始 Qwen 基准和独立测试集已经建立，训练只能读取 `datasets/train.jsonl`，验证和测试不得混入训练。
 
 ---
 
@@ -344,17 +346,17 @@ Windows：
 
 ```text
 命令：.venv-windows/Scripts/python.exe -m pytest -q
-结果：27 passed
+结果：46 passed, 37 subtests passed
 ```
 
 WSL：
 
 ```text
 命令：.venv-wsl/bin/python -m pytest -q
-结果：27 passed
+结果：46 passed, 37 subtests passed
 ```
 
-这里共有 27 个不同测试用例，分别在两个环境执行通过。测试覆盖配置路径、环境检查、模型目录校验、镜像下载参数、设备与精度选择、有限加载回退、Non-thinking 模板、多轮上下文、Token 预算、会话保存恢复、采样参数和性能指标。
+这里共有 46 个不同测试用例及 37 个质量回归子测试，分别在 Windows 和 WSL 执行通过。测试覆盖配置路径、环境检查、模型加载、流式指标、JSONL Schema、BELLE 过滤、去重、分组隔离划分和统计。
 
 ### 7.2 实际 CUDA 验证
 
@@ -380,7 +382,7 @@ WSL 最终环境报告记录：
 
 - Windows 初始化脚本重复执行成功。
 - WSL 初始化脚本重复执行成功。
-- Windows/WSL 的 27 项测试均通过。
+- Windows/WSL 的 46 项测试及 37 个质量回归子测试均通过。
 - 原始 Qwen3-1.7B 的 BF16 中文、AI、多轮、长文本基准通过。
 - FP16 在 `HF_HUB_OFFLINE=1` 和 `TRANSFORMERS_OFFLINE=1` 下完成本地问答。
 - `scripts/init_wsl.sh` 和 `deployment/jetson/health_check.sh` 的 `bash -n` 检查通过。
@@ -542,19 +544,19 @@ Jetson 需要单独核验 L4T、CUDA、TensorRT、编译器、Python 和音频�
 
 ## 12. 后续开发计划
 
-### 12.1 第三阶段：中文语音助手数据集
+### 12.1 第四阶段：LoRA/QLoRA 微调
 
 下一开发迭代按以下顺序执行：
 
-1. 定义 JSONL Schema、角色规则、System Prompt 规范和独立测试集边界。
-2. 构建日常问答、AI/ML、Python/PyTorch、Linux、计算机视觉、YOLO、多轮和简洁语音回答样本。
-3. 对技术事实进行来源核查，加入不确定性识别和不合理请求处理。
-4. 实现格式验证、精确与近似去重、数据泄漏检查和统计脚本。
-5. 划分 train/validation/test，确保测试集不进入训练。
-6. 记录样本类别、长度、轮次、去重和划分统计。
-7. 使用 Qwen3 Chat Template 验证 Assistant Loss Masking 所需的输入结构，但不提前开始训练。
+1. 安装并验证 PEFT、TRL、Datasets、bitsandbytes 和 TensorBoard。
+2. 实现 Qwen3 Chat Template、动态 Padding 和 Assistant-only Loss Masking。
+3. 使用 4-bit NF4、LoRA rank 16、alpha 32、dropout 0.05 作为资源受限起点。
+4. 实现 YAML 配置、训练/验证 Loss、Checkpoint、断点恢复和 Early Stopping。
+5. 先执行小规模 smoke training，确认显存和标签正确，再运行完整训练。
+6. 保存最佳 Adapter，并使用保留的 validation/test 集评估。
+7. 与已保存的原始 Qwen 基准比较回答质量、简洁性和速度，不伪造训练成功。
 
-第三阶段目标为 3000～6000 条高质量样本，不以简单重复生成凑数量。原始 Qwen 基准已保留，将作为微调前后的对比基线。
+训练只读取 `datasets/train.jsonl`，验证和测试文件保持独立。若 bitsandbytes 或 8 GB 显存不兼容，应记录真实错误并调整配置。
 
 ### 12.2 后续阶段顺序
 
@@ -578,7 +580,7 @@ Jetson 需要单独核验 L4T、CUDA、TensorRT、编译器、Python 和音频�
 
 EdgeVoice-AI 已具备可复现的 Windows/WSL 开发基础和真实运行的 Qwen3-1.7B 文本推理基线。项目已实现本地下载、BF16/FP16、Non-thinking、流式生成、多轮上下文和性能测量，并通过公开 GitHub 仓库持续同步。
 
-项目尚未形成完整语音助手。Whisper、TTS、后端、前端和 Jetson 部署未实现，不能宣称已经具备完整语音问答能力；但本地中文文本问答和断网文本生成已经实际验证。下一阶段应构建可核查、去重且保留独立测试集的中文语音助手数据，再进入 QLoRA 微调。
+项目尚未形成完整语音助手。Whisper、TTS、后端、前端和 Jetson 部署未实现，不能宣称已经具备完整语音问答能力；本地中文文本问答和第一版 3207 条训练数据已经实际建立。下一阶段应验证 Assistant Loss Masking 和 QLoRA 资源兼容性，再开展可恢复的微调实验。
 
 ---
 

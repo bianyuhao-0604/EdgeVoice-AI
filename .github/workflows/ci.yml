@@ -46,6 +46,10 @@ jobs:
           python inference/chat.py --help
           python scripts/download_qwen.py --help
           python scripts/benchmark_qwen.py --help
+          python scripts/download_datasets.py --help
+          python scripts/build_dataset.py --help
+          python scripts/validate_dataset.py --help
+          python scripts/audit_dataset.py --help
 
       - name: Run CPU-safe environment check
         run: python scripts/check_environment.py

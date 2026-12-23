@@ -19,16 +19,21 @@
 - 增加多轮历史、Token 预算裁剪、会话清空、保存和恢复。
 - 增加原始 Qwen 中文、多轮、长文本基准及原始输出报告。
 - 增加 Qwen 推理文档和第三方资产许可证说明。
+- 增加 210 条人工策划核心样本和 3207 条第一版中文数据集。
+- 增加 BELLE 流式下载、严格过滤、精确/近似去重和分层隔离划分。
+- 增加数据统计、独立验证、分层抽样审读和 37 个质量回归子测试。
+- 增加 BELLE GPL-3.0 许可证文本及研究用途说明。
 
 ### Verified
 
 - Windows Python 3.11.6 环境初始化和重复执行。
 - WSL Python 3.11.12、PyTorch 2.7.1+cu126 和 NumPy 2.4.6。
 - RTX 4060 Laptop GPU、compute capability 8.9 和实际 FP16 CUDA 运算。
-- Windows/WSL 各 27 项环境、下载、模型加载、对话和流式指标测试。
+- Windows/WSL 各 46 项环境、下载、模型加载、对话、流式指标和数据工具测试，另含 37 个质量回归子测试。
 - GitHub Actions CI #1、#2 和 #3 的 Ubuntu/Windows Python 3.11 测试。
 - Qwen BF16 五条真实基准：预热后平均约 30.54 Token/s，最大生成阶段 CUDA 已分配显存约 3.27 GiB。
 - Qwen FP16 在 Hugging Face/Transformers 离线模式下完成中文问答。
+- 第一版 3207 条数据通过独立验证：train 2880、validation 164、test 163，重复内容和 group 泄漏均为 0。
 
 ### Pending
 

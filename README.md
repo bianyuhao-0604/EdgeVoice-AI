@@ -7,7 +7,7 @@
 
 EdgeVoice-AI 是面向 NVIDIA Jetson AGX Orin 64GB 的本地中文语音助手项目。目标链路为 USB 麦克风 → VAD → Whisper → Qwen3-1.7B → 中文 TTS → 扬声器，并包含 LoRA/QLoRA 微调、GGUF 量化、FastAPI、PyQt6 和性能评估。
 
-当前**第二阶段已完成**：原始 Qwen3-1.7B 已在 WSL RTX 4060 上完成 BF16/FP16、Non-thinking、中文、多轮和长文本实测。下一阶段是中文语音助手数据集；Whisper、TTS、后端、前端和 Jetson 部署尚未实现。
+当前**第三阶段数据集已构建**：原始 Qwen3-1.7B 已完成 BF16/FP16 和中文多轮实测；第一版中文数据包含 3207 条样本及独立验证/测试集。下一阶段是 LoRA/QLoRA 微调；Whisper、TTS、后端、前端和 Jetson 部署尚未实现。
 
 ## 当前实测环境
 
@@ -40,6 +40,24 @@ export HF_HUB_DISABLE_XET=1
 ```
 
 完整参数和实现说明见 [Qwen 基础推理文档](docs/QWEN_BASE_INFERENCE.md)，第三方资产许可证见 [THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md)。
+
+## 中文语音助手数据集
+
+- 总量 **3207 条**：210 条项目策划核心样本 + 2997 条严格过滤的通用中文样本。
+- 训练 2880 条、验证 164 条、测试 163 条；相同 `group_id` 不跨集合。
+- 覆盖 AI/ML、Python/PyTorch、Linux、视觉/YOLO、多轮、简洁语音、不确定性和安全边界。
+- 最终精确/近似重复和跨集合内容重复均为 0。
+- 外部样本经过多轮人工分层审读，37 个真实问题样例已加入回归测试；未声称全部逐条人工核验。
+- BELLE 派生数据遵循 GPL-3.0 和研究用途限制，详见[数据文档](docs/04_DATASET_PREPARATION.md)与[质量报告](evaluation/dataset_quality_report.md)。
+
+复现：
+
+```bash
+.venv-wsl/bin/python scripts/download_datasets.py --endpoint https://hf-mirror.com
+.venv-wsl/bin/python scripts/build_dataset.py
+.venv-wsl/bin/python scripts/validate_dataset.py
+.venv-wsl/bin/python scripts/audit_dataset.py
+```
 
 ## 开发规范与持续更新
 

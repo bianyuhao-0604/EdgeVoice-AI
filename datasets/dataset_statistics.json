@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-12-23T03:20:04.336679+00:00",
+  "total_samples": 3207,
+  "splits": {
+    "train": {
+      "samples": 2880,
+      "multi_turn_samples": 31,
+      "categories": {
+        "ai_ml": 26,
+        "cv_yolo": 26,
+        "daily_qa": 719,
+        "instruction_following": 1258,
+        "linux_cs": 26,
+        "multi_turn": 31,
+        "python_pytorch": 31,
+        "safety": 13,
+        "text_transformation": 719,
+        "uncertainty": 13,
+        "voice_concise": 18
+      },
+      "sources": {
+        "belle": 2696,
+        "curated": 184
+      },
+      "licenses": {
+        "GPL-3.0": 2696,
+        "MIT": 184
+      },
+      "assistant_characters": {
+        "min": 4,
+        "mean": 75.23,
+        "p95": 255,
+        "max": 858
+      }
+    },
+    "validation": {
+      "samples": 164,
+      "multi_turn_samples": 2,
+      "categories": {
+        "ai_ml": 2,
+        "cv_yolo": 2,
+        "daily_qa": 40,
+        "instruction_following": 71,
+        "linux_cs": 2,
+        "multi_turn": 2,
+        "python_pytorch": 2,
+        "safety": 1,
+        "text_transformation": 40,
+        "uncertainty": 1,
+        "voice_concise": 1
+      },
+      "sources": {
+        "belle": 151,
+        "curated": 13
+      },
+      "licenses": {
+        "GPL-3.0": 151,
+        "MIT": 13
+      },
+      "assistant_characters": {
+        "min": 10,
+        "mean": 60.45,
+        "p95": 163,
+        "max": 296
+      }
+    },
+    "test": {
+      "samples": 163,
+      "multi_turn_samples": 2,
+      "categories": {
+        "ai_ml": 2,
+        "cv_yolo": 2,
+        "daily_qa": 40,
+        "instruction_following": 70,
+        "linux_cs": 2,
+        "multi_turn": 2,
+        "python_pytorch": 2,
+        "safety": 1,
+        "text_transformation": 40,
+        "uncertainty": 1,
+        "voice_concise": 1
+      },
+      "sources": {
+        "belle": 150,
+        "curated": 13
+      },
+      "licenses": {
+        "GPL-3.0": 150,
+        "MIT": 13
+      },
+      "assistant_characters": {
+        "min": 10,
+        "mean": 82.8,
+        "p95": 300,
+        "max": 637
+      }
+    }
+  },
+  "processing": {
+    "seed": "EdgeVoice-AI-dataset-v1",
+    "source_dataset": "BelleGroup/train_1M_CN",
+    "source_records": 917424,
+    "source_rejected": 651256,
+    "accepted_by_category": {
+      "daily_qa": 104902,
+      "instruction_following": 117982,
+      "text_transformation": 43284
+    },
+    "reservoir_candidates": {
+      "daily_qa": 2400,
+      "instruction_following": 4200,
+      "text_transformation": 2400
+    },
+    "curated_input": 210,
+    "curated_after_deduplication": 210,
+    "external_selected": {
+      "daily_qa": 800,
+      "instruction_following": 1400,
+      "text_transformation": 800
+    },
+    "post_audit_blocked": [
+      "belle-00261842",
+      "belle-00647036",
+      "belle-00834610"
+    ],
+    "exact_duplicates": 30,
+    "near_duplicates": 54,
+    "final_exact_duplicates": 0,
+    "final_near_duplicates": 0
+  },
+  "group_overlap": {
+    "train_validation": 0,
+    "train_test": 0,
+    "validation_test": 0
+  },
+  "files": {
+    "train": {
+      "path": "datasets/train.jsonl",
+      "sha256": "0177c15b84f96d0094cd6eb0140b559632c134ed12db87d0c9b826e575f2bcfc"
+    },
+    "validation": {
+      "path": "datasets/validation.jsonl",
+      "sha256": "f82a81829afbab579900cef33a0c641fa29634435da3c1db9699cfaf5069377d"
+    },
+    "test": {
+      "path": "datasets/test.jsonl",
+      "sha256": "cfce804ac41c458b19ea1a75fdf40f64e1725b0ca552531e39b4527c68b87977"
+    }
+  },
+  "generated_at": "2026-12-23T03:20:04.376778+00:00"
+}

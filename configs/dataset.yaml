@@ -1,0 +1,40 @@
+seed: EdgeVoice-AI-dataset-v1
+
+paths:
+  curated: datasets/seeds/curated.jsonl
+  belle: datasets/raw/Belle_open_source_1M.json
+  output_dir: datasets
+  statistics: datasets/dataset_statistics.json
+
+external_quotas:
+  daily_qa: 800
+  instruction_following: 1400
+  text_transformation: 800
+
+candidate_multiplier: 3
+near_duplicate_threshold: 3
+
+blocked_sample_ids:
+  - belle-00261842
+  - belle-00647036
+  - belle-00834610
+
+split:
+  validation_fraction: 0.05
+  test_fraction: 0.05
+
+validation:
+  min_total_samples: 3000
+  max_total_samples: 6000
+  required_categories:
+    - daily_qa
+    - instruction_following
+    - text_transformation
+    - ai_ml
+    - python_pytorch
+    - linux_cs
+    - cv_yolo
+    - multi_turn
+    - voice_concise
+    - uncertainty
+    - safety
