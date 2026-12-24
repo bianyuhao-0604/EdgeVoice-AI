@@ -7,7 +7,7 @@
 
 EdgeVoice-AI 是面向 NVIDIA Jetson AGX Orin 64GB 的本地中文语音助手项目。目标链路为 USB 麦克风 → VAD → Whisper → Qwen3-1.7B → 中文 TTS → 扬声器，并包含 LoRA/QLoRA 微调、GGUF 量化、FastAPI、PyQt6 和性能评估。
 
-当前**第十二阶段 Jetson 离线部署包已制作完成**：采用 GGUF Q4 + Whisper Small + Melo + FastAPI，不需要 PyTorch、merged HF 或 GUI。压缩包为 1.83GB，低于 QQ 邮箱 3GB 限制，无需分卷；安装说明和 ARM64 环境已同步，Jetson 实机验证尚未执行。
+当前**第十二阶段 Jetson 离线部署包已制作完成**：采用 GGUF Q4 + Whisper Small + Melo + FastAPI，不需要 PyTorch、merged HF 或 GUI。压缩包为 1.83GB，低于预设的 3GB 传输上限，无需分卷；安装说明和 ARM64 环境已同步，Jetson 实机验证尚未执行。
 
 ## 当前实测环境
 
@@ -148,7 +148,7 @@ export HF_HUB_DISABLE_XET=1
 - 使用 `EDGEVOICE_QWEN_BACKEND=gguf` 复用 FastAPI，llama.cpp 直接读取 Q4_K_M，不需要 PyTorch 或 merged HF。
 - 包内包含所需模型、llama.cpp/whisper.cpp 源码、ARM64 CPython、uv 和离线 wheels。
 - `deployment/jetson/install_offline.sh` 在用户目录创建环境并原生构建，不需要 sudo 或网络索引。
-- `deployment/jetson/create_offline_bundle.sh` 生成压缩包与 SHA-256，超过 2.5 GB 才分卷，便于 QQ 邮箱超大附件传输。
+- `deployment/jetson/create_offline_bundle.sh` 生成压缩包与 SHA-256，超过 2.5 GB 才分卷，便于通过外部介质或其他离线方式传输。
 - 安装、合并、启动和断网验收见 [Jetson 离线部署说明](docs/14_JETSON_OFFLINE.md)。Jetson 实机尚未验证。
 
 ## 开发规范与持续更新

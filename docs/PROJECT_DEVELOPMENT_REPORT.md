@@ -39,7 +39,7 @@ EdgeVoice-AI 的目标是构建一套可在 NVIDIA Jetson AGX Orin 64GB Develope
 
 第十一阶段新增 PyQt6 主窗口、API 客户端和 QThread，提供文本/WAV、历史、状态、中断、清空和播放控制。真实 FastAPI 联调显示两轮中文回答，最终状态 completed，播放按钮已启用，可读截图保存至 `evaluation/frontend.png`。最终联调在 WSL Qt offscreen 后端完成，实际扬声器和 Jetson UI 未验证。详见 `docs/13_PYQT6_FRONTEND.md` 和 `evaluation/frontend_report.md`。
 
-第十二阶段采用 GGUF Q4 + Whisper Small + Melo + FastAPI 的离线部署方式，新增 `LlamaCppQwen` 和 `EDGEVOICE_QWEN_BACKEND=gguf`，避免携带 merged HF、PyTorch 或 GUI。`deployment/jetson/create_offline_bundle.sh` 生成代码、模型、源码、ARM64 Python、uv 和 wheels，`install_offline.sh` 在用户目录完成离线安装和原生构建。QQ 邮箱传输使用 2.5GB 分卷阈值，安装与断网验收见 `docs/14_JETSON_OFFLINE.md`。Jetson 实机尚未执行。
+第十二阶段采用 GGUF Q4 + Whisper Small + Melo + FastAPI 的离线部署方式，新增 `LlamaCppQwen` 和 `EDGEVOICE_QWEN_BACKEND=gguf`，避免携带 merged HF、PyTorch 或 GUI。`deployment/jetson/create_offline_bundle.sh` 生成代码、模型、源码、ARM64 Python、uv 和 wheels，`install_offline.sh` 在用户目录完成离线安装和原生构建。离线传输使用 2.5GB 分卷阈值，安装与断网验收见 `docs/14_JETSON_OFFLINE.md`。Jetson 实机尚未执行。
 
 Jetson 的 JetPack R36.4.7、TensorRT 10.3.0、USB 麦克风和扬声器信息来自项目目标环境描述，尚未通过实机脚本核验。
 
@@ -223,7 +223,7 @@ Windows 全局 CPU PyTorch 未被修改。项目使用 `.venv-windows` 完成配
 | 9 | 多轮对话管理 | **真实双轮链路已完成** | ASR → Qwen → TTS、打断、异常回滚和会话保存已验证 |
 | 10 | FastAPI 后端 | **真实 HTTP 验证完成** | 文本/WAV 任务、后台队列、中断、会话和音频下载 |
 | 11 | PyQt6 前端 | **真实 FastAPI 联调完成** | 文本/WAV、QThread、历史、中断、清空和播放控制；播放设备待验证 |
-| 12 | Jetson 部署 | **离线包已完成，实机待验证** | 压缩包 1.83GB，低于 QQ 邮箱 3GB 限制，未分卷；实机安装待执行 |
+| 12 | Jetson 部署 | **离线包已完成，实机待验证** | 压缩包 1.83GB，低于预设的 3GB 传输上限，未分卷；实机安装待执行 |
 | 13 | 性能优化与评估 | **进行中** | Qwen、GGUF 和 Whisper CPU/CUDA 指标已测；更多真实人声、TTS 混合术语/整链路和 Jetson 未测 |
 | 14 | 自动化测试 | **进行中** | 当前 161 项测试及 43 个子测试覆盖环境、数据、训练、评估、GGUF、ASR、TTS、会话、FastAPI 与 PyQt6 |
 | 15 | 文档与 GitHub 交付 | **进行中** | 公开仓库、README、环境文档和本报告已建立，持续完善 |
@@ -422,7 +422,7 @@ BF16 冷加载 169.912295 秒，五条用例共生成 838 Token；排除首次�
 - `deployment/jetson/install_offline.sh` 在 Jetson 用户目录复制资产、创建 ARM64 Python 环境并原生构建。
 - `deployment/jetson/env.sh` 和 `run_offline.sh` 统一 GGUF 后端、动态库和 Uvicorn 启动。
 - `deployment/jetson/create_offline_bundle.sh` 仅选择必要代码、模型、源码、Python 和 wheels，并生成 SHA-256。
-- QQ 邮箱使用 2.5GB 分卷阈值；单包直传优先，分卷合并后校验。
+- 离线传输使用 2.5GB 分卷阈值；单包直传优先，分卷合并后校验。
 - `docs/14_JETSON_OFFLINE.md` 提供安装、启动、断网验收和前置条件；Jetson 实机尚未执行。
 
 ---

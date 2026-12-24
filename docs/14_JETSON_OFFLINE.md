@@ -4,7 +4,7 @@
 
 离线包采用 **GGUF Q4 + Whisper Small + Melo TTS + FastAPI**，不包含 PyTorch、merged HF、F16、Adapter、Checkpoint、GUI 或训练环境。PyQt 前端不是 Jetson 离线服务的必要条件。
 
-本次实际生成的压缩包为 **1,832,326,190 字节（约 1.83 GB / 1.71 GiB）**，低于 QQ 邮箱 3GB 限制，因此未生成分卷。文件为 `logs/jetson-offline/EdgeVoice-AI-offline.tar.gz`，SHA-256 已通过校验。
+本次实际生成的压缩包为 **1,832,326,190 字节（约 1.83 GB / 1.71 GiB）**，低于预设的 3GB 传输上限，因此未生成分卷。文件为 `logs/jetson-offline/EdgeVoice-AI-offline.tar.gz`，SHA-256 已通过校验。
 
 包含：
 
@@ -47,7 +47,7 @@ bash deployment/jetson/create_offline_bundle.sh
 
 ## 4. 传输与合并
 
-单包直接通过 QQ 邮箱发送到 Jetson。分卷时，将全部分卷放在同一目录后合并：
+单包可通过外部介质或其他离线方式发送到 Jetson。分卷时，将全部分卷放在同一目录后合并：
 
 ```bash
 cat EdgeVoice-AI-offline.tar.gz.part-* > EdgeVoice-AI-offline.tar.gz
@@ -150,5 +150,5 @@ curl -X POST http://127.0.0.1:8765/api/tasks/audio \
 - **缺少 CMake/GCC**：先准备 JetPack 构建工具，安装脚本会明确退出，不会静默下载。
 - **Python 版本不符**：使用包内 ARM64 CPython 3.11.12，不需要替换 Jetson 系统 Python。
 - **模型文件校验失败**：重新传输完整包或全部分卷，不要继续安装。
-- **QQ 附件大小**：优先直接发送单包；只有超过 2.5 GB 才使用分卷，合并后再校验。
+- **附件大小**：优先直接发送单包；只有超过 2.5 GB 才使用分卷，合并后再校验。
 - **音频设备问题**：它与离线模型是否可运行是不同验收项，应分别检查 ALSA/USB 设备和服务日志。
