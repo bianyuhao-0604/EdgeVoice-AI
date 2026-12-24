@@ -43,6 +43,22 @@ class DownloadGitHubAssetTests(unittest.TestCase):
 
             self.assertEqual(result.read_bytes(), payload)
 
+    def test_download_without_expected_hash_is_allowed(self):
+        payload = b"unsigned archive"
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output = Path(temp_dir) / "asset.zip"
+            opener = Mock(return_value=io.BytesIO(payload))
+
+            result = download_github_asset(
+                "https://example.com/asset.zip",
+                output,
+                None,
+                len(payload),
+                opener=opener,
+            )
+
+            self.assertEqual(result.read_bytes(), payload)
+
     def test_ranges_are_downloaded_and_reassembled(self):
         payload = bytes(range(16))
         ranges = []

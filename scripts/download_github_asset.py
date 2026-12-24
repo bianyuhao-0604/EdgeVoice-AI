@@ -50,7 +50,7 @@ def download_range(
 def download_github_asset(
     url: str,
     output_path: str | Path,
-    sha256: str,
+    sha256: str | None,
     expected_size: int,
     chunk_size: int = 8 * 1024 * 1024,
     workers: int = 4,
@@ -59,8 +59,8 @@ def download_github_asset(
     if expected_size <= 0 or chunk_size <= 0 or workers <= 0:
         raise ValueError("expected_size, chunk_size and workers must be positive")
     output = Path(output_path).absolute()
-    expected_sha256 = sha256.lower()
-    if output.is_file() and file_digest(output) == expected_sha256:
+    expected_sha256 = sha256.lower() if sha256 else None
+    if expected_sha256 and output.is_file() and file_digest(output) == expected_sha256:
         return output
     output.parent.mkdir(parents=True, exist_ok=True)
     partial = output.with_suffix(output.suffix + ".part")
@@ -85,7 +85,7 @@ def download_github_asset(
                     payload = future.result()
                     destination.seek(start)
                     destination.write(payload)
-        if file_digest(partial) != expected_sha256:
+        if expected_sha256 and file_digest(partial) != expected_sha256:
             raise ValueError(f"SHA-256 mismatch for {output.name}")
         partial.replace(output)
     except Exception:
@@ -98,7 +98,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Download a GitHub release asset with bounded Range requests")
     parser.add_argument("--url", required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--sha256", required=True)
+    parser.add_argument("--sha256")
     parser.add_argument("--expected-size", type=int, required=True)
     parser.add_argument("--chunk-size", type=int, default=8 * 1024 * 1024)
     parser.add_argument("--workers", type=int, default=4)
