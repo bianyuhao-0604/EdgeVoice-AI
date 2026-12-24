@@ -1,6 +1,6 @@
 # EdgeVoice-AI 新会话项目交接
 
-最后更新：2026-12-24（第十二阶段离线部署包已完成，Jetson 实机待验证）
+最后更新：2026-12-24（第十二阶段离线包已发布，Jetson 实机安装待执行）
 
 ## 1. 新会话首先做什么
 
@@ -26,11 +26,15 @@
 
 仓库：https://github.com/bianyuhao-0604/EdgeVoice-AI
 
-默认分支：`main`。第六至十一阶段代码和里程碑提交均已同步，本次仅追加第十一阶段 CI 证据文档。
+默认分支：`main`。第六至十二阶段代码和里程碑提交均已同步，本次仅追加离线包 CI 证据文档。
 
 最近提交：
 
 ```text
+7bf3231 docs: record verified Jetson offline bundle # CI #22 passed
+0cef004 feat: allow unsigned offline assets
+01d8a65 feat: prepare Jetson offline deployment bundle
+35bc033 feat: add GGUF backend for offline Jetson
 5165dac ci: install Qt runtime on Ubuntu           # CI #20 passed
 fb3ae94 feat: add verified PyQt6 frontend milestone # CI #19 failed, fixed by CI #20
 0d2797c feat: add PyQt6 voice assistant frontend
@@ -54,9 +58,9 @@ f34d443 feat: build validated Chinese voice assistant dataset # CI #5 passed
 2d998fc feat: deploy and benchmark Qwen3-1.7B locally  # CI #4 passed
 ```
 
-CI #1 至 #20 均成功。GitHub 推送使用 Git Credential Manager；GitHub CLI 已安装但设备 OAuth 曾因 TLS 超时未成功，不要假设 `gh auth status` 已登录。公共 Actions 页面和只读 API 可用于查询，不要求 `gh` 登录。
+CI #1 至 #22 均成功。GitHub 推送使用 Git Credential Manager；GitHub CLI 已安装但设备 OAuth 曾因 TLS 超时未成功，不要假设 `gh auth status` 已登录。公共 Actions 页面和只读 API 可用于查询，不要求 `gh` 登录。
 
-第六阶段成果包含在 `9ee0cb1`，第七阶段包含在 `eab3431`、`c44df0d`、`d04d645`，第八阶段包含在 `61b7a15`，第九阶段包含在 `ac14e0b`、`2427653`，第十阶段包含在 `1fd22a9`、`25edef2`，第十一阶段包含在 `0d2797c`、`fb3ae94`、`5165dac`。原始模型、GGUF、工具、WAV 和日志仍被 Git 忽略。
+第六阶段成果包含在 `9ee0cb1`，第七阶段包含在 `eab3431`、`c44df0d`、`d04d645`，第八阶段包含在 `61b7a15`，第九阶段包含在 `ac14e0b`、`2427653`，第十阶段包含在 `1fd22a9`、`25edef2`，第十一阶段包含在 `0d2797c`、`fb3ae94`、`5165dac`，离线包包含在 `35bc033`、`01d8a65`、`0cef004`、`7bf3231`。原始模型、GGUF、工具、WAV 和日志仍被 Git 忽略。
 
 ## 4. 实际开发环境
 
