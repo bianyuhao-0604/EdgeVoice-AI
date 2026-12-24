@@ -1,6 +1,6 @@
 # EdgeVoice-AI 新会话项目交接
 
-最后更新：2026-12-24（第十二阶段 Jetson 离线部署包制作中）
+最后更新：2026-12-24（第十二阶段离线部署包已完成，Jetson 实机待验证）
 
 ## 1. 新会话首先做什么
 
@@ -8,7 +8,7 @@
 2. 第七阶段 whisper.cpp、Silero VAD、中文 ASR CLI、CPU/CUDA 基准和 Small 选型已完成，不要重复下载模型或重跑既有基准。
 3. 完整 CUDA 结果为 `evaluation/whisper_asr_results.json`，Windows/WSL CPU 结果和评估报告均已保存；最终双环境各 `102 passed, 40 subtests passed`。
 4. UM10 Windows 手动真实人声已由 Small + CUDA + VAD 成功识别，证据为 `evaluation/whisper_um10_result.json`；sounddevice 直采仍需调整。
-5. 第十二阶段正在制作 Jetson 离线部署包：GGUF 后端已实现，安装说明已建立；接下来生成实际压缩包、检查大小并同步。
+5. 第十二阶段离线部署包已完成：`logs/jetson-offline/EdgeVoice-AI-offline.tar.gz`，1,832,326,190 字节，无需分卷；下一步在 Jetson 安装并断网验收。
 
 ## 2. 项目目标与长期规则
 

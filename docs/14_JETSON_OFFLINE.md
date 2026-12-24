@@ -4,6 +4,8 @@
 
 离线包采用 **GGUF Q4 + Whisper Small + Melo TTS + FastAPI**，不包含 PyTorch、merged HF、F16、Adapter、Checkpoint、GUI 或训练环境。PyQt 前端不是 Jetson 离线服务的必要条件。
 
+本次实际生成的压缩包为 **1,832,326,190 字节（约 1.83 GB / 1.71 GiB）**，低于 QQ 邮箱 3GB 限制，因此未生成分卷。文件为 `logs/jetson-offline/EdgeVoice-AI-offline.tar.gz`，SHA-256 已通过校验。
+
 包含：
 
 - 项目代码和 Jetson 安装/运行脚本。
