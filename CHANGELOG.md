@@ -47,6 +47,8 @@
 - 增加单线程 TaskManager、上传格式/大小限制、API 依赖和真实 Uvicorn HTTP 验证。
 - 增加 PyQt6 主窗口、API 客户端、QThread、文本/WAV、会话历史、中断和播放控制。
 - 增加离屏 UI 测试、真实 FastAPI 联调、应用字体和最终界面截图。
+- 增加 GGUF Qwen 后端、环境选择、对话历史、进程中断和输出解析。
+- 增加 Jetson 离线安装/运行脚本、ARM64 Python/wheels、安装说明和 2.5GB 分卷支持。
 
 ### Verified
 
