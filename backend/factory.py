@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 from pathlib import Path
+import os
 import threading
 from typing import Any
 
 from inference.conversation import ConversationManager
+from inference.llama_cpp_model import LlamaCppQwen
 from inference.qwen_model import QwenConfig, QwenModel
 from voice.asr import DEFAULT_EXECUTABLE, DEFAULT_MODEL, DEFAULT_VAD
 from voice.assistant import VoiceAssistant
@@ -30,12 +32,23 @@ class LazyQwen:
             return self.model.generate(conversation, interrupt_event=interrupt_event)
 
 
+def create_qwen_backend(backend_name: str | None = None) -> Any:
+    name = (backend_name or os.environ.get("EDGEVOICE_QWEN_BACKEND", "hf")).lower()
+    if name == "gguf":
+        executable = Path(os.environ.get("EDGEVOICE_LLAMA_CLI", str(PROJECT_ROOT / ".tools" / "llama-bin" / "llama-b13642" / "llama-cli")))
+        model_path = Path(os.environ.get("EDGEVOICE_GGUF_MODEL", str(PROJECT_ROOT / "models" / "gguf" / "edgevoice-qwen3-1.7b-q4_k_m.gguf")))
+        return LlamaCppQwen(executable, model_path)
+    if name == "hf":
+        return LazyQwen(QwenConfig(PROJECT_ROOT / "models" / "merged", max_new_tokens=128))
+    raise ValueError(f"Unsupported Qwen backend: {name}")
+
+
 def create_default_manager() -> TaskManager:
     output_dir = PROJECT_ROOT / "logs" / "assistant"
     session_path = output_dir / "api-session.json"
     conversation = ConversationManager.load(session_path) if session_path.is_file() else ConversationManager()
     whisper_config = WhisperConfig(DEFAULT_EXECUTABLE, DEFAULT_MODEL, DEFAULT_VAD, use_gpu=False)
-    qwen = LazyQwen(QwenConfig(PROJECT_ROOT / "models" / "merged", max_new_tokens=128))
+    qwen = create_qwen_backend()
     tts_config = TTSConfig(DEFAULT_MODEL_DIR)
     assistant = VoiceAssistant(
         conversation=conversation,
