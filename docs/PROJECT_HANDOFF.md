@@ -1,6 +1,6 @@
 # EdgeVoice-AI 新会话项目交接
 
-最后更新：2026-12-23（第十阶段已发布，第十一阶段 PyQt6 待实施）
+最后更新：2026-12-24（第十一阶段 PyQt6 已完成真实联调，发布收尾中）
 
 ## 1. 新会话首先做什么
 
@@ -8,7 +8,7 @@
 2. 第七阶段 whisper.cpp、Silero VAD、中文 ASR CLI、CPU/CUDA 基准和 Small 选型已完成，不要重复下载模型或重跑既有基准。
 3. 完整 CUDA 结果为 `evaluation/whisper_asr_results.json`，Windows/WSL CPU 结果和评估报告均已保存；最终双环境各 `102 passed, 40 subtests passed`。
 4. UM10 Windows 手动真实人声已由 Small + CUDA + VAD 成功识别，证据为 `evaluation/whisper_um10_result.json`；sounddevice 直采仍需调整。
-5. 第十阶段里程碑 `25edef2` 已推送，CI #17 成功；下一阶段是第十一阶段 PyQt6 前端。
+5. 第十一阶段 PyQt6 真实联调与截图已完成，当前进行最终文档、测试、提交推送和 CI；之后进入第十二阶段 Jetson 部署。
 
 ## 2. 项目目标与长期规则
 
@@ -31,6 +31,7 @@
 最近提交：
 
 ```text
+0d2797c feat: add PyQt6 voice assistant frontend  # 本地，待里程碑推送
 25edef2 feat: add verified FastAPI backend milestone # CI #17 passed
 1fd22a9 feat: add FastAPI voice assistant backend
 2427653 feat: add verified multi-turn voice assistant # CI #15 passed
@@ -268,7 +269,17 @@ Q4 大小降低 67.876343%，同时 CPU tg64 从 14.14 提升至 34.57 t/s；PPL
 - 当前为 `127.0.0.1` 单会话开发服务，公网认证、多用户隔离和 Jetson 生产部署未验证。
 - 下一阶段是第十一阶段 PyQt6 前端，通过 HTTP 使用现有服务，不重复加载模型。
 
-## 11. 常用命令
+## 11. 第十一阶段 PyQt6 前端
+
+- `frontend/api_client.py` 提供文本/WAV、轮询、会话和音频 URL，禁用本地系统代理。
+- `frontend/workers.py` 以 QThread 执行阻塞请求，避免 UI 阻塞。
+- `frontend/main_window.py` 提供文本/WAV、历史、状态、中断、清空和播放按钮。
+- `scripts/verify_frontend.py` 提供健康检查、启动重试、应用字体、真实联调和截图。
+- 最终窗口显示两轮中文回答，状态 completed，播放按钮已启用，截图为 `evaluation/frontend.png`。
+- 最终联调在 WSL Qt offscreen 后端完成，实际扬声器、物理显示环境和 Jetson UI 未验证。
+- 下一阶段是第十二阶段 Jetson 部署，独立核验 ARM64 服务、音频设备和离线链路。
+
+## 12. 常用命令
 
 测试：
 
@@ -277,7 +288,7 @@ Q4 大小降低 67.876343%，同时 CPU tg64 从 14.14 提升至 34.57 t/s；PPL
 wsl.exe -d Ubuntu -- bash -lc 'cd /mnt/d/Qwen-Voice-Assistant && .venv-wsl/bin/python -m pytest -q'
 ```
 
-当前测试规模：142 项 + 43 个子测试（37 个数据质量回归、3 个录音时长边界、3 个 TTS 参数边界）。Windows/WSL 第十阶段最终完整测试均已通过；CI 不需要模型、音频设备或 CUDA。
+当前测试规模：152 项 + 43 个子测试（37 个数据质量回归、3 个录音时长边界、3 个 TTS 参数边界）。Windows/WSL 第十一阶段最终完整测试均已通过；CI 不需要模型、音频设备或 CUDA。
 
 GGUF 准备与转换：
 

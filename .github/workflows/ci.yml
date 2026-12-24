@@ -67,6 +67,7 @@ jobs:
           python scripts/benchmark_tts.py --help
           python voice/voice_chat.py --help
           python -m uvicorn backend.app:app --help
+          python scripts/verify_frontend.py --help
 
       - name: Run CPU-safe environment check
         run: python scripts/check_environment.py

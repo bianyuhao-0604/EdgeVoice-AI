@@ -139,6 +139,7 @@ class MainWindow(QMainWindow):
         self.status.setText(result.get("status", "cleared"))
 
     def _on_task_result(self, payload: dict) -> None:
+        self.current_task_id = None
         status = payload.get("status", "unknown")
         self.set_task_active(False)
         self.status.setText(status)
@@ -157,6 +158,7 @@ class MainWindow(QMainWindow):
             self.history.appendPlainText(f"错误：{error}")
 
     def _on_error(self, message: str) -> None:
+        self.current_task_id = None
         self.set_task_active(False)
         self.status.setText(message)
 

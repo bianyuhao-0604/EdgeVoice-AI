@@ -7,7 +7,7 @@
 
 EdgeVoice-AI 是面向 NVIDIA Jetson AGX Orin 64GB 的本地中文语音助手项目。目标链路为 USB 麦克风 → VAD → Whisper → Qwen3-1.7B → 中文 TTS → 扬声器，并包含 LoRA/QLoRA 微调、GGUF 量化、FastAPI、PyQt6 和性能评估。
 
-当前**第十阶段 FastAPI 后端已完成真实 HTTP 验证**：文本/WAV 任务、后台队列、状态查询、中断、会话管理和音频下载均已实现。真实文本与连续 WAV 请求均返回正确回答和 TTS 音频。下一阶段是 PyQt6 前端；Jetson 部署尚未实现。
+当前**第十一阶段 PyQt6 前端已完成真实联调**：文本/WAV 提交、QThread 状态更新、历史、中断、清空和播放控制均已实现。最终窗口显示两轮中文回答并保存可读截图。下一阶段是 Jetson 部署；实际扬声器和 Jetson 实机尚未验证。
 
 ## 当前实测环境
 
@@ -132,6 +132,17 @@ export HF_HUB_DISABLE_XET=1
 - 当前监听 `127.0.0.1`，未声明公网认证、多用户隔离或 Jetson 生产部署。
 - 详见 [FastAPI 文档](docs/12_FASTAPI.md)、[验证报告](evaluation/backend_report.md) 和 [HTTP 结果](evaluation/backend_results.json)。
 
+## PyQt6 前端
+
+- 提供 API 地址、文本输入、WAV 选择、任务状态、历史、中断、清空和播放按钮。
+- API 请求与轮询在 QThread 中执行，模型留在 FastAPI 服务端，避免阻塞 UI。
+- 真实联调显示“机器学习/实际应用”两轮回答，状态 `completed`，播放按钮已启用。
+- 增加直连代理配置、健康检查、启动重试和应用字体；最终可读截图已公开。
+- 最终联调在 WSL Qt offscreen 后端完成，实际扬声器和 Jetson UI 尚未验证。
+- 详见 [PyQt6 文档](docs/13_PYQT6_FRONTEND.md) 与 [验证报告](evaluation/frontend_report.md)。
+
+![PyQt6 双轮语音助手界面](evaluation/frontend.png)
+
 ## 开发规范与持续更新
 
 - `main` 用于保存经过验证的开发里程碑。
@@ -173,6 +184,8 @@ WSL 脚本将 uv、Python 3.11 和虚拟环境放在项目目录内，安装 CUD
 - `requirements/voice.txt`：Whisper ASR、音频采集与测试。
 - `requirements/api.txt`：FastAPI 与轻量 API 测试依赖。
 - `requirements/backend.txt`：语音与 FastAPI 后端完整依赖。
+- `requirements/frontend.txt`：PyQt6 与前端测试依赖。
+- `requirements/desktop.txt`：后端和桌面的完整依赖。
 - `requirements/jetson.txt`：Jetson Python 依赖清单，引入时进行 ARM64 验证；本地编译组件单独处理。
 
 ## 目录

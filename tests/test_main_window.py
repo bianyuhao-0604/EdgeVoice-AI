@@ -40,8 +40,10 @@ class MainWindowTests(unittest.TestCase):
             },
         }
 
+        self.window.current_task_id = "task-1"
         self.window._on_task_result(result)
 
+        self.assertIsNone(self.window.current_task_id)
         self.assertIn("问题", self.window.history.toPlainText())
         self.assertIn("回答", self.window.history.toPlainText())
         self.assertTrue(self.window.play_button.isEnabled())

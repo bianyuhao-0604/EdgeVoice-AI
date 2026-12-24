@@ -6,7 +6,7 @@ import time
 from typing import Any
 from urllib.error import HTTPError
 from urllib.parse import quote
-from urllib.request import Request, urlopen
+from urllib.request import ProxyHandler, Request, build_opener
 from uuid import uuid4
 
 TERMINAL_STATUSES = {"completed", "interrupted", "error"}
@@ -23,6 +23,7 @@ class ApiClient:
     def __init__(self, base_url: str, timeout: float = 10.0):
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
+        self._opener = build_opener(ProxyHandler({}))
 
     def _request(self, method: str, path: str, payload: Any = None, content_type: str | None = None) -> Any:
         data = None
@@ -35,7 +36,7 @@ class ApiClient:
             headers={"Content-Type": content_type or "application/json"},
         )
         try:
-            with urlopen(request, timeout=self.timeout) as response:
+            with self._opener.open(request, timeout=self.timeout) as response:
                 body = response.read()
         except HTTPError as error:
             body = error.read()

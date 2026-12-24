@@ -57,6 +57,12 @@ class FrontendAPIClientTests(unittest.TestCase):
         self.server.shutdown()
         self.thread.join()
 
+    def test_local_client_disables_system_proxy(self):
+        self.assertTrue(all(
+            not getattr(handler, "proxies", {})
+            for handler in self.client._opener.handlers
+        ))
+
     def test_health_text_and_wait(self):
         self.assertEqual(self.client.health()["status"], "ok")
         submission = self.client.submit_text("问题")
