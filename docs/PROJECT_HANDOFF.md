@@ -31,6 +31,8 @@
 最近提交：
 
 ```text
+2580336 test: exclude generated artifacts from pytest # CI #24 passed
+2d3a338 docs: record offline bundle CI            # CI #23 passed
 7bf3231 docs: record verified Jetson offline bundle # CI #22 passed
 0cef004 feat: allow unsigned offline assets
 01d8a65 feat: prepare Jetson offline deployment bundle
@@ -58,7 +60,7 @@ f34d443 feat: build validated Chinese voice assistant dataset # CI #5 passed
 2d998fc feat: deploy and benchmark Qwen3-1.7B locally  # CI #4 passed
 ```
 
-CI #1 至 #22 均成功。GitHub 推送使用 Git Credential Manager；GitHub CLI 已安装但设备 OAuth 曾因 TLS 超时未成功，不要假设 `gh auth status` 已登录。公共 Actions 页面和只读 API 可用于查询，不要求 `gh` 登录。
+CI #1 至 #24 均成功。GitHub 推送使用 Git Credential Manager；GitHub CLI 已安装但设备 OAuth 曾因 TLS 超时未成功，不要假设 `gh auth status` 已登录。公共 Actions 页面和只读 API 可用于查询，不要求 `gh` 登录。
 
 第六阶段成果包含在 `9ee0cb1`，第七阶段包含在 `eab3431`、`c44df0d`、`d04d645`，第八阶段包含在 `61b7a15`，第九阶段包含在 `ac14e0b`、`2427653`，第十阶段包含在 `1fd22a9`、`25edef2`，第十一阶段包含在 `0d2797c`、`fb3ae94`、`5165dac`，离线包包含在 `35bc033`、`01d8a65`、`0cef004`、`7bf3231`。原始模型、GGUF、工具、WAV 和日志仍被 Git 忽略。
 
@@ -294,7 +296,7 @@ Q4 大小降低 67.876343%，同时 CPU tg64 从 14.14 提升至 34.57 t/s；PPL
 wsl.exe -d Ubuntu -- bash -lc 'cd /mnt/d/Qwen-Voice-Assistant && .venv-wsl/bin/python -m pytest -q'
 ```
 
-当前测试规模：152 项 + 43 个子测试（37 个数据质量回归、3 个录音时长边界、3 个 TTS 参数边界）。Windows/WSL 第十一阶段最终完整测试均已通过；CI 不需要模型、音频设备或 CUDA。
+当前测试规模：161 项 + 43 个子测试（37 个数据质量回归、3 个录音时长边界、3 个 TTS 参数边界，另有 GGUF/后端新增测试）。Windows/WSL 最终完整测试均已通过；CI 不需要模型、音频设备或 CUDA。
 
 GGUF 准备与转换：
 

@@ -31,7 +31,7 @@ EdgeVoice-AI 的目标是构建一套可在 NVIDIA Jetson AGX Orin 64GB Develope
 
 第七阶段固定 whisper.cpp b5907，完成多语言 Tiny/Base/Small、Silero VAD、16 kHz PCM16、文件/麦克风 CLI、JSON 结果和中文 CER/RTF 基准。Small 宏平均 CER 为 0.183824，Windows CUDA/CPU 总 RTF 分别为 0.319710 和 0.776214，WSL CPU 为 2.633399；CUDA 进程已通过 `nvidia-smi --query-compute-apps` 捕获。模型对比使用本机中文系统语音，补充的 UM10 Windows 手动真实人声也已识别成功，RTF 0.144856；sounddevice 直采仍需调整。详见 `docs/09_WHISPER_ASR.md`、`evaluation/whisper_asr_report.md` 和 `evaluation/whisper_um10_result.json`。
 
-第八阶段采用 sherpa-onnx + `vits-melo-tts-zh_en`，实现固定模型下载、离线合成、44.1 kHz PCM16 CLI 和三案例基准。总音频 12.493333 秒、wall 4.114318 秒、RTF 0.329321；基础中文回读 CER 0.071529，混合术语回读 CER 达 0.750000，明确保留术语失真限制。Windows/WSL 均有真实 WAV，Jetson 与播放链路未验证。详见 `docs/10_CHINESE_TTS.md` 和 `evaluation/tts_report.md`。
+第八阶段采用 sherpa-onnx + `vits-melo-tts-zh_en`，实现固定模型下载、离线合成、44.1 kHz PCM16 CLI 和三案例基准。总音频 12.493333 秒、wall 4.114318 秒、RTF 0.329321；基础中文回读 CER 0.071619，混合术语回读 CER 达 0.750000，明确保留术语失真限制。Windows/WSL 均有真实 WAV，Jetson 与播放链路未验证。详见 `docs/10_CHINESE_TTS.md` 和 `evaluation/tts_report.md`。
 
 第九阶段新增 `VoiceAssistant`，统一 ASR、Conversation Manager、Merged Qwen 和 Melo TTS，支持空识别、生成中断/失败回滚、TTS 失败保留文本和会话保存。真实“机器学习/实际应用”双轮正确承接并生成 WAV，整轮 wall 分别为 18.021430 和 20.191846 秒；另一次“过拟合”ASR 偏题证据单独保留。详见 `docs/11_CONVERSATION.md` 和 `evaluation/voice_assistant_report.md`。
 
@@ -225,7 +225,7 @@ Windows 全局 CPU PyTorch 未被修改。项目使用 `.venv-windows` 完成配
 | 11 | PyQt6 前端 | **真实 FastAPI 联调完成** | 文本/WAV、QThread、历史、中断、清空和播放控制；播放设备待验证 |
 | 12 | Jetson 部署 | **离线包已完成，实机待验证** | 压缩包 1.83GB，低于 QQ 邮箱 3GB 限制，未分卷；实机安装待执行 |
 | 13 | 性能优化与评估 | **进行中** | Qwen、GGUF 和 Whisper CPU/CUDA 指标已测；更多真实人声、TTS 混合术语/整链路和 Jetson 未测 |
-| 14 | 自动化测试 | **进行中** | 当前 152 项测试及 43 个子测试覆盖环境、数据、训练、评估、GGUF、ASR、TTS、会话、FastAPI 与 PyQt6 |
+| 14 | 自动化测试 | **进行中** | 当前 161 项测试及 43 个子测试覆盖环境、数据、训练、评估、GGUF、ASR、TTS、会话、FastAPI 与 PyQt6 |
 | 15 | 文档与 GitHub 交付 | **进行中** | 公开仓库、README、环境文档和本报告已建立，持续完善 |
 
 当前最直接的下一阶段是第十三阶段性能优化与评估。先在 Jetson 安装离线包并验证文本/WAV 服务，再测量模型加载、ASR、Qwen、TTS 和整链路延迟，最后进行 Jetson 性能优化。
@@ -382,7 +382,7 @@ BF16 冷加载 169.912295 秒，五条用例共生成 838 Token；排除首次�
 - `voice/speak.py` 提供单条文本 CLI；`scripts/benchmark_tts.py` 固定中文、混合术语和数字案例。
 - `voice/audio.py` 增加可选采样率读取和 NumPy 线性重采样，Whisper 回读使用独立 16 kHz 副本。
 - Windows/WSL 真实合成通过，三案例总音频 12.493333 秒、wall 4.114318 秒、RTF 0.329321。
-- 回读显示基础中文 CER 0.071529、数字 0.153846、混合术语 0.750000，术语失真明确限制当前可用性结论。
+- 回读显示基础中文 CER 0.071619、数字 0.153846、混合术语 0.750000，术语失真明确限制当前可用性结论。
 - Jetson、扬声器、连续播放和主观听音不在已完成证据范围内。
 
 ### 6.10 第九阶段新增实现
@@ -435,17 +435,17 @@ Windows：
 
 ```text
 命令：.venv-windows/Scripts/python.exe -m pytest -q
-结果：152 passed, 43 subtests passed
+结果：161 passed, 43 subtests passed
 ```
 
 WSL：
 
 ```text
 命令：.venv-wsl/bin/python -m pytest -q
-结果：152 passed, 43 subtests passed
+结果：161 passed, 43 subtests passed
 ```
 
-这里共有 152 个不同测试用例及 43 个子测试，分别在 Windows 和 WSL 执行通过。测试覆盖环境、模型、数据、训练、评估、合并、GGUF、Whisper、TTS 资产、Fake 合成、重采样、CLI、JSON、VAD/GPU 和 CER；其中 37 个是数据质量回归子测试，3 个是录音时长边界子测试，3 个是 TTS 参数边界子测试。
+这里共有 161 个不同测试用例及 43 个子测试，分别在 Windows 和 WSL 执行通过。测试覆盖环境、模型、数据、训练、评估、合并、GGUF、Whisper、TTS 资产、Fake 合成、重采样、CLI、JSON、VAD/GPU 和 CER；其中 37 个是数据质量回归子测试，3 个是录音时长边界子测试，3 个是 TTS 参数边界子测试。
 
 ### 7.2 实际 CUDA 验证
 
@@ -471,7 +471,7 @@ WSL 最终环境报告记录：
 
 - Windows 初始化脚本重复执行成功。
 - WSL 初始化脚本重复执行成功。
-- Windows/WSL 的 152 项测试及 43 个子测试均通过。
+- Windows/WSL 的 161 项测试及 43 个子测试均通过。
 - 原始 Qwen3-1.7B 的 BF16 中文、AI、多轮、长文本基准通过。
 - FP16 在 `HF_HUB_OFFLINE=1` 和 `TRANSFORMERS_OFFLINE=1` 下完成本地问答。
 - F16/Q4 GGUF v3、文件大小和 SHA-256 已验证，Q4 相比 F16 大小减少 67.876343%。
@@ -487,7 +487,7 @@ WSL 最终环境报告记录：
 - Windows 缺少必需 CUDA 时返回码 1。
 - `.venv-windows`、`.venv-wsl`、`.python`、`.tools`、`.cache`、模型、音频和日志忽略规则已验证。
 - GitHub 公开仓库的 `main` 已与本地 `origin/main` 同步。
-- GitHub Actions CI #1 至 #22 均显示 `completed successfully`，工作流包含 Ubuntu 和 Windows 的 Python 3.11 测试；第六至十二阶段里程碑均通过，离线包提交 `7bf3231` 对应运行 `51525294699`。
+- GitHub Actions CI #1 至 #24 均显示 `completed successfully`，工作流包含 Ubuntu 和 Windows 的 Python 3.11 测试；第六至十二阶段里程碑均通过，离线包提交 `7bf3231` 和 pytest 修复 `2580336` 均通过。
 
 ### 7.4 Mock 与待验证边界
 
@@ -540,7 +540,7 @@ D:\Qwen-Voice-Assistant\
 ├── models\                  本地权重与 GGUF（Git 忽略）
 ├── requirements\            base/windows/inference/training/gguf/voice/jetson
 ├── scripts\                 下载、检查、数据、绘图、Qwen/GGUF 基准
-├── tests\                   152 项测试与 43 个子测试
+├── tests\                   161 项测试与 43 个子测试
 ├── training\                QLoRA、评估、合并与训练配置
 ├── voice\                   Whisper ASR、Melo TTS、VAD 与音频
 ├── backend\                 后续 FastAPI
