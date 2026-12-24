@@ -1,6 +1,6 @@
 # EdgeVoice-AI 新会话项目交接
 
-最后更新：2026-12-24（第十一阶段 PyQt6 已完成真实联调，发布收尾中）
+最后更新：2026-12-24（第十一阶段已发布，第十二阶段 Jetson 待实施）
 
 ## 1. 新会话首先做什么
 
@@ -8,7 +8,7 @@
 2. 第七阶段 whisper.cpp、Silero VAD、中文 ASR CLI、CPU/CUDA 基准和 Small 选型已完成，不要重复下载模型或重跑既有基准。
 3. 完整 CUDA 结果为 `evaluation/whisper_asr_results.json`，Windows/WSL CPU 结果和评估报告均已保存；最终双环境各 `102 passed, 40 subtests passed`。
 4. UM10 Windows 手动真实人声已由 Small + CUDA + VAD 成功识别，证据为 `evaluation/whisper_um10_result.json`；sounddevice 直采仍需调整。
-5. 第十一阶段 PyQt6 真实联调与截图已完成，当前进行最终文档、测试、提交推送和 CI；之后进入第十二阶段 Jetson 部署。
+5. 第十一阶段里程碑 `fb3ae94` 已推送，Qt CI 修复 `5165dac` 通过 CI #20；下一阶段是第十二阶段 Jetson 部署。
 
 ## 2. 项目目标与长期规则
 
@@ -26,12 +26,14 @@
 
 仓库：https://github.com/bianyuhao-0604/EdgeVoice-AI
 
-默认分支：`main`。第六至十阶段代码和里程碑提交均已同步，本次仅追加第十阶段 CI 证据文档。
+默认分支：`main`。第六至十一阶段代码和里程碑提交均已同步，本次仅追加第十一阶段 CI 证据文档。
 
 最近提交：
 
 ```text
-0d2797c feat: add PyQt6 voice assistant frontend  # 本地，待里程碑推送
+5165dac ci: install Qt runtime on Ubuntu           # CI #20 passed
+fb3ae94 feat: add verified PyQt6 frontend milestone # CI #19 failed, fixed by CI #20
+0d2797c feat: add PyQt6 voice assistant frontend
 25edef2 feat: add verified FastAPI backend milestone # CI #17 passed
 1fd22a9 feat: add FastAPI voice assistant backend
 2427653 feat: add verified multi-turn voice assistant # CI #15 passed
@@ -52,9 +54,9 @@ f34d443 feat: build validated Chinese voice assistant dataset # CI #5 passed
 2d998fc feat: deploy and benchmark Qwen3-1.7B locally  # CI #4 passed
 ```
 
-CI #1 至 #17 均成功。GitHub 推送使用 Git Credential Manager；GitHub CLI 已安装但设备 OAuth 曾因 TLS 超时未成功，不要假设 `gh auth status` 已登录。公共 Actions 页面和只读 API 可用于查询，不要求 `gh` 登录。
+CI #1 至 #20 均成功。GitHub 推送使用 Git Credential Manager；GitHub CLI 已安装但设备 OAuth 曾因 TLS 超时未成功，不要假设 `gh auth status` 已登录。公共 Actions 页面和只读 API 可用于查询，不要求 `gh` 登录。
 
-第六阶段成果包含在 `9ee0cb1`，第七阶段包含在 `eab3431`、`c44df0d`、`d04d645`，第八阶段包含在 `61b7a15`，第九阶段包含在 `ac14e0b`、`2427653`，第十阶段包含在 `1fd22a9`、`25edef2`。原始模型、GGUF、工具、WAV 和日志仍被 Git 忽略。
+第六阶段成果包含在 `9ee0cb1`，第七阶段包含在 `eab3431`、`c44df0d`、`d04d645`，第八阶段包含在 `61b7a15`，第九阶段包含在 `ac14e0b`、`2427653`，第十阶段包含在 `1fd22a9`、`25edef2`，第十一阶段包含在 `0d2797c`、`fb3ae94`、`5165dac`。原始模型、GGUF、工具、WAV 和日志仍被 Git 忽略。
 
 ## 4. 实际开发环境
 
