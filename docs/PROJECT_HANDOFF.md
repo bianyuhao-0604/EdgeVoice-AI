@@ -27,11 +27,12 @@
 
 仓库：https://github.com/bianyuhao-0604/EdgeVoice-AI
 
-默认分支：`main`。第六至十二阶段代码和里程碑提交均已同步。当前未提交工作包括安装脚本修复、回归测试、实时 VAD 和本交接文档；安装修复尚未提交。
+默认分支：`main`。第六至十二阶段代码和里程碑提交均已同步。实时 VAD、连续会话、安装路径修复和回归测试已包含在 `f308498` 并推送到 `main`；后续离线包校验记录和实机结果继续更新。
 
 最近提交：
 
 ```text
+f308498 feat: add realtime voice conversation pipeline
 59b4882 docs: generalize offline transfer instructions
 1cafa6d docs: record offline package verification
 2580336 test: exclude generated artifacts from pytest # CI #24 passed
@@ -63,7 +64,7 @@ f34d443 feat: build validated Chinese voice assistant dataset # CI #5 passed
 2d998fc feat: deploy and benchmark Qwen3-1.7B locally  # CI #4 passed
 ```
 
-CI #1 至 #24 均成功。GitHub 推送使用 Git Credential Manager；GitHub CLI 已安装但设备 OAuth 曾因 TLS 超时未成功，不要假设 `gh auth status` 已登录。公共 Actions 页面和只读 API 可用于查询，不要求 `gh` 登录。
+CI #1 至 #24 均成功；`f308498` 的 Actions run `52730482471`（run #27）也已成功。GitHub 推送使用 Git Credential Manager；GitHub CLI 未登录，公共 Actions 页面和只读 API 可用于查询。
 
 第六阶段成果包含在 `9ee0cb1`，第七阶段包含在 `eab3431`、`c44df0d`、`d04d645`，第八阶段包含在 `61b7a15`，第九阶段包含在 `ac14e0b`、`2427653`，第十阶段包含在 `1fd22a9`、`25edef2`，第十一阶段包含在 `0d2797c`、`fb3ae94`、`5165dac`，离线包包含在 `35bc033`、`01d8a65`、`0cef004`、`7bf3231`。原始模型、GGUF、工具、WAV 和日志仍被 Git 忽略。
 
@@ -369,6 +370,14 @@ curl -sS http://127.0.0.1:8765/api/health
 2. 实机安装成功后，继续验证文本任务、WAV 任务、模型加载、ASR/Qwen/TTS、断网运行和物理音频设备，保存真实 Jetson 证据。
 3. 源码修复后重新制作离线包并计算新 SHA-256。当前哈希只对应本次原始压缩包，重打包后不得沿用。
 4. 按项目规则同步 README、开发报告、CHANGELOG 和本交接文档，运行测试、提交推送并核验 CI；实机未通过的项目继续明确标为未验证。
+
+### 2026-12-30 新离线包
+
+- 源码提交 `f308498` 已推送，Actions run `52730482471` 成功；独立代码复审最终 Spec/Quality 均通过。
+- 新包仍为 `logs/jetson-offline/EdgeVoice-AI-offline.tar.gz`，大小 **1,833,864,230 字节**。
+- 新包 SHA-256：`4a9451f7ca6a6fd9c592f4998da8ad35784a4bcf296a836701e4c32e211e500d`。
+- 已实际读取归档确认 `voice/realtime_vad.py`、`voice/realtime_conversation.py`、`voice/realtime_chat.py`、`models/vad/silero_vad.onnx` 均存在，安装脚本包含 `/../../..`。
+- 新哈希取代上文原包哈希，后续传输必须使用新哈希；Jetson 已解压的原包仍可按上文路径修复继续安装。
 
 ## 13. 常用命令
 

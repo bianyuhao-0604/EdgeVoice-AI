@@ -4,7 +4,7 @@
 
 离线包采用 **GGUF Q4 + Whisper Small + Melo TTS + FastAPI**，不包含 PyTorch、merged HF、F16、Adapter、Checkpoint、GUI 或训练环境。PyQt 前端不是 Jetson 离线服务的必要条件。
 
-本次实际生成的压缩包为 **1,832,326,190 字节（约 1.83 GB / 1.71 GiB）**，低于预设的 3GB 传输上限，因此未生成分卷。文件为 `logs/jetson-offline/EdgeVoice-AI-offline.tar.gz`，SHA-256 已通过校验。
+本次实际生成的压缩包为 **1,833,864,230 字节（约 1.83 GB / 1.71 GiB）**，低于预设的 3GB 传输上限，因此未生成分卷。文件为 `logs/jetson-offline/EdgeVoice-AI-offline.tar.gz`，SHA-256 已通过校验：`4a9451f7ca6a6fd9c592f4998da8ad35784a4bcf296a836701e4c32e211e500d`。归档内已核验实时 VAD、连续会话、CLI、ONNX 模型和修复后的安装脚本。
 
 包含：
 
@@ -13,7 +13,7 @@
 - `ggml-small.bin`，约 466 MB。
 - `ggml-silero-v6.2.0.bin`，约 868 KB。
 - `vits-melo-tts-zh_en/`，约 184 MB。
-- 源码打包脚本另外纳入 `silero_vad.onnx` 和实时连续会话实现，重新生成的包用于实时 VAD；原包校验记录不代表已包含这些新增内容。
+- `silero_vad.onnx`，1,807,522 字节，以及实时 VAD 和连续会话源码。
 - llama.cpp b13642、whisper.cpp b5907 源码。
 - ARM64 CPython 3.11.12、uv 0.6.14 和 CPython 3.11 AArch64 wheels。
 
