@@ -6,9 +6,29 @@ OUTPUT="$ROOT/logs/jetson-offline"
 STAGE="$OUTPUT/staging"
 ARCHIVE="$OUTPUT/EdgeVoice-AI-offline.tar.gz"
 PART_SIZE="${PART_SIZE:-2500M}"
+REQUIRED_SOURCES=(
+    "deployment/jetson/install_offline.sh"
+    "voice/realtime_vad.py"
+    "voice/realtime_conversation.py"
+    "voice/realtime_chat.py"
+    "voice/audio.py"
+    "voice/assistant.py"
+    "inference/conversation.py"
+)
+
+for source in "${REQUIRED_SOURCES[@]}"; do
+    if ! git -C "$ROOT" cat-file -e "HEAD:$source" 2>/dev/null; then
+        echo "Required runtime source is not committed in HEAD: $source" >&2
+        exit 1
+    fi
+    if ! git -C "$ROOT" diff --quiet HEAD -- "$source"; then
+        echo "Runtime source differs from HEAD; commit it before packaging: $source" >&2
+        exit 1
+    fi
+done
 
 rm -rf "$STAGE"
-mkdir -p "$STAGE/EdgeVoice-AI" "$STAGE/models/gguf" "$STAGE/models/whisper" "$STAGE/models/tts" "$STAGE/vendor"
+mkdir -p "$STAGE/EdgeVoice-AI" "$STAGE/models/gguf" "$STAGE/models/whisper" "$STAGE/models/tts" "$STAGE/models/vad" "$STAGE/vendor"
 
 git -C "$ROOT" archive --format=tar HEAD | tar -x -C "$STAGE/EdgeVoice-AI"
 git -C "$ROOT/.tools/llama.cpp" archive --format=tar HEAD | tar -x -C "$STAGE/vendor" --transform='s,^,llama.cpp/,'
@@ -17,6 +37,7 @@ git -C "$ROOT/.tools/whisper.cpp" archive --format=tar HEAD | tar -x -C "$STAGE/
 cp "$ROOT/models/gguf/edgevoice-qwen3-1.7b-q4_k_m.gguf" "$STAGE/models/gguf/"
 cp "$ROOT/models/whisper/ggml-small.bin" "$STAGE/models/whisper/"
 cp "$ROOT/models/whisper/ggml-silero-v6.2.0.bin" "$STAGE/models/whisper/"
+cp "$ROOT/models/vad/silero_vad.onnx" "$STAGE/models/vad/"
 cp -a "$ROOT/models/tts/vits-melo-tts-zh_en" "$STAGE/models/tts/"
 cp -a "$OUTPUT/vendor/." "$STAGE/vendor/"
 

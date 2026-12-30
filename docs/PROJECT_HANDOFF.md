@@ -1,14 +1,15 @@
 # EdgeVoice-AI 新会话项目交接
 
-最后更新：2026-12-24（第十二阶段离线包已发布，Jetson 实机安装待执行）
+最后更新：2026-12-30（实时 VAD 连续会话已接入并通过双环境测试，Jetson 解压副本与实机安装待继续处理）
 
 ## 1. 新会话首先做什么
 
-1. 第六阶段提交 `9ee0cb1`、第七阶段里程碑 `d04d645` 均已推送，CI #1 至 #10 成功。
-2. 第七阶段 whisper.cpp、Silero VAD、中文 ASR CLI、CPU/CUDA 基准和 Small 选型已完成，不要重复下载模型或重跑既有基准。
-3. 完整 CUDA 结果为 `evaluation/whisper_asr_results.json`，Windows/WSL CPU 结果和评估报告均已保存；最终双环境各 `102 passed, 40 subtests passed`。
-4. UM10 Windows 手动真实人声已由 Small + CUDA + VAD 成功识别，证据为 `evaluation/whisper_um10_result.json`；sounddevice 直采仍需调整。
-5. 第十二阶段离线部署包已完成：`logs/jetson-offline/EdgeVoice-AI-offline.tar.gz`，1,832,326,190 字节，无需分卷；下一步在 Jetson 安装并断网验收。
+1. **当前最高优先级是继续 Jetson 实机安装，先读本文“第十二阶段 Jetson 离线部署与当前接续状态”。** 压缩包已在 Jetson 通过 SHA-256 校验并解压到 `~/edgevoice-bundle`，但安装尚未完成，不得声称 Jetson 服务已运行。
+2. 已确认 `deployment/jetson/install_offline.sh:4` 的包根目录计算错误：脚本位于包的 `EdgeVoice-AI/deployment/jetson/`，应从该目录向上三级到包根目录，使用 `../../..`。仓库源码已修正并新增 `tests/test_jetson_install.py`，Windows/WSL 各 `201 passed, 59 subtests passed`；Jetson 解压副本最后被改成过同样错误的 `/../..`，正确修正尚待执行或反馈。
+3. 修正 Jetson 解压副本后，先检查包内 `EdgeVoice-AI`、`models`、`vendor` 三个目录，再重跑安装。实机安装成功后重新打包；不要在重新打包后沿用旧哈希。
+4. 第六至十一阶段的模型下载、训练、量化、ASR/TTS 基准和后端/前端联调均已完成，不要重复执行；既有结果和限制见下文。
+5. UM10 Windows 手动真实人声已由 Small + CUDA + VAD 成功识别，证据为 `evaluation/whisper_um10_result.json`；物理音频设备和 Jetson 整链路仍需验证。
+6. 实时 VAD 已接入 `VoiceAssistant`，新增 `voice/realtime_chat.py`、有界会话队列、播放打断和异常报告。独立代码审查最终 Spec/Quality 均通过；Windows/WSL 全量各 `201 passed, 59 subtests passed`。真实 ONNX 初始化和音频处理通过，UM10/Jetson 60 秒实机验收未完成。
 
 ## 2. 项目目标与长期规则
 
@@ -26,11 +27,13 @@
 
 仓库：https://github.com/bianyuhao-0604/EdgeVoice-AI
 
-默认分支：`main`。第六至十二阶段代码和里程碑提交均已同步，本次仅追加离线包 CI 证据文档。
+默认分支：`main`。第六至十二阶段代码和里程碑提交均已同步。当前未提交工作包括安装脚本修复、回归测试、实时 VAD 和本交接文档；安装修复尚未提交。
 
 最近提交：
 
 ```text
+59b4882 docs: generalize offline transfer instructions
+1cafa6d docs: record offline package verification
 2580336 test: exclude generated artifacts from pytest # CI #24 passed
 2d3a338 docs: record offline bundle CI            # CI #23 passed
 7bf3231 docs: record verified Jetson offline bundle # CI #22 passed
@@ -88,7 +91,9 @@ CI #1 至 #24 均成功。GitHub 推送使用 Git Credential Manager；GitHub CL
 
 ### Jetson
 
-尚未连接或执行实机检查。JetPack R36.4.7、TensorRT 10.3.0、USB 麦克风和扬声器均仍是用户提供的目标环境，不是已验证结果。
+已通过用户终端开始实机操作：用户为 `edison`，shell 提示符主机名为 `ubuntu`。离线包已传输、校验并解压，但安装脚本在复制文件阶段失败，尚未进入依赖安装和原生编译。
+
+JetPack R36.4.7、TensorRT 10.3.0、ARM64 依赖、CUDA 构建、USB 麦克风、扬声器、FastAPI 服务和断网整链路均未验证。不要仅凭终端可访问或压缩包校验通过宣称 Jetson 部署成功。
 
 ## 5. 已完成阶段与关键成果
 
@@ -287,7 +292,85 @@ Q4 大小降低 67.876343%，同时 CPU tg64 从 14.14 提升至 34.57 t/s；PPL
 - 最终联调在 WSL Qt offscreen 后端完成，实际扬声器、物理显示环境和 Jetson UI 未验证。
 - 下一阶段是第十二阶段 Jetson 部署，独立核验 ARM64 服务、音频设备和离线链路。
 
-## 12. 常用命令
+## 12. 第十二阶段 Jetson 离线部署与当前接续状态
+
+### 已在 Jetson 确认的事实
+
+- 开发机离线包：`/mnt/d/Qwen-Voice-Assistant/logs/jetson-offline/EdgeVoice-AI-offline.tar.gz`，文档记录大小 1,832,326,190 字节。
+- 用户说明压缩包原在 Jetson 的 Downloads；另已复制到 `~/EdgeVoice-AI-offline.tar.gz`，`ls -lh` 显示约 1.8G。
+- Jetson 上已执行 SHA-256 校验并返回 `EdgeVoice-AI-offline.tar.gz: OK`。哈希为 `3a99e1ced4d0c349fa0f7eaa6bd3e557753be5a5bf3ae187b7e77cbf2eb134a4`。
+- 已解压至 `/home/edison/edgevoice-bundle`，并确认 `EdgeVoice-AI/deployment/jetson/install_offline.sh` 存在。
+- 原 `.sha256` 文件包含开发机 `/mnt/d/...` 绝对路径，因此本次使用 `echo "<hash>  EdgeVoice-AI-offline.tar.gz" | sha256sum -c -` 在 Jetson 校验；不要直接依赖原文件中的绝对路径。
+
+### 安装失败根因与路径推导
+
+包解压后的相关结构应为：
+
+```text
+/home/edison/edgevoice-bundle/
+├── EdgeVoice-AI/
+│   └── deployment/jetson/install_offline.sh
+├── models/
+└── vendor/
+```
+
+安装脚本第 4 行需要得到 `/home/edison/edgevoice-bundle`，因为后续读取 `$BUNDLE_ROOT/EdgeVoice-AI`、`$BUNDLE_ROOT/models` 和 `$BUNDLE_ROOT/vendor`。从脚本所在目录 `EdgeVoice-AI/deployment/jetson` 到包根目录必须向上三级：
+
+```bash
+BUNDLE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+```
+
+两次已观察到的失败：
+
+1. 仓库和原包使用 `/..`，得到 `~/edgevoice-bundle/EdgeVoice-AI/deployment`，报错源路径为 `~/edgevoice-bundle/EdgeVoice-AI/deployment/EdgeVoice-AI/.`。
+2. 本次会话曾误建议 `/../..`，它只回到 `~/edgevoice-bundle/EdgeVoice-AI`，随后报错源路径为 `~/edgevoice-bundle/EdgeVoice-AI/EdgeVoice-AI/.`。不要再使用这个值；正确值是 `/../../..`。
+
+压缩包原始位于 Downloads 与这两次 `cp` 失败无关；安装脚本读取的是 `~/edgevoice-bundle` 中已解压的内容。两次均在开始复制文件时退出，尚未完成依赖安装或编译。
+
+### 最后已知状态与立即接续命令
+
+仓库 `deployment/jetson/install_offline.sh:4` 已修正为 `/../../..` 并通过双环境回归测试。Jetson 解压副本最后被改为 `/../..`；正确的 `/../../..` 修正命令已经提供给用户，但尚无执行结果反馈。下一位助手应先确认 Jetson 副本当前第 4 行，再执行：
+
+```bash
+cd ~/edgevoice-bundle
+
+sed -i '4c\BUNDLE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"' \
+  EdgeVoice-AI/deployment/jetson/install_offline.sh
+
+sed -n '4p' EdgeVoice-AI/deployment/jetson/install_offline.sh
+bash -n EdgeVoice-AI/deployment/jetson/install_offline.sh
+ls -ld \
+  ~/edgevoice-bundle/EdgeVoice-AI \
+  ~/edgevoice-bundle/models \
+  ~/edgevoice-bundle/vendor
+
+bash EdgeVoice-AI/deployment/jetson/install_offline.sh
+```
+
+只有出现 `Offline installation complete: /home/edison/EdgeVoice-AI` 才能进入启动步骤：
+
+```bash
+cd ~/EdgeVoice-AI
+source deployment/jetson/env.sh
+bash deployment/jetson/run_offline.sh
+```
+
+服务终端保持运行，在另一个终端执行：
+
+```bash
+curl -sS http://127.0.0.1:8765/api/health
+```
+
+预期为 `{"status":"ok"}`，目前尚未获得该结果。若安装再次失败，保留完整日志并从第一条新错误排查，不要重复尝试已证错误的一级或两级路径。
+
+### 后续源码与交付任务
+
+1. 仓库 `BUNDLE_ROOT` 修复和真实包布局回归测试已完成；后续在 Jetson 解压副本验证代码、模型和 `vendor` 源路径均指向包根目录。
+2. 实机安装成功后，继续验证文本任务、WAV 任务、模型加载、ASR/Qwen/TTS、断网运行和物理音频设备，保存真实 Jetson 证据。
+3. 源码修复后重新制作离线包并计算新 SHA-256。当前哈希只对应本次原始压缩包，重打包后不得沿用。
+4. 按项目规则同步 README、开发报告、CHANGELOG 和本交接文档，运行测试、提交推送并核验 CI；实机未通过的项目继续明确标为未验证。
+
+## 13. 常用命令
 
 测试：
 
@@ -296,7 +379,7 @@ Q4 大小降低 67.876343%，同时 CPU tg64 从 14.14 提升至 34.57 t/s；PPL
 wsl.exe -d Ubuntu -- bash -lc 'cd /mnt/d/Qwen-Voice-Assistant && .venv-wsl/bin/python -m pytest -q'
 ```
 
-当前测试规模：161 项 + 43 个子测试（37 个数据质量回归、3 个录音时长边界、3 个 TTS 参数边界，另有 GGUF/后端新增测试）。Windows/WSL 最终完整测试均已通过；CI 不需要模型、音频设备或 CUDA。
+当前测试规模：201 项 + 59 个子测试，包含实时 VAD、连续会话、播放打断、异常回滚和 Jetson 离线包路径/打包回归。Windows/WSL 最终完整测试均已通过；CI 不需要模型、音频设备或 CUDA。
 
 GGUF 准备与转换：
 
@@ -312,7 +395,7 @@ Jetson CUDA 构建脚本已准备但未实机执行：
 bash deployment/jetson/build_llama_cpp.sh
 ```
 
-## 8. 关键注意事项
+## 14. 关键注意事项
 
 - WSL 没有系统 cmake/gcc；第六阶段使用官方 CPU 预编译包和项目本地 libgomp，没有 sudo。
 - Hugging Face 官方源不稳定，Qwen 使用 `https://hf-mirror.com`。

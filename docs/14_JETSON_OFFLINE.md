@@ -13,6 +13,7 @@
 - `ggml-small.bin`，约 466 MB。
 - `ggml-silero-v6.2.0.bin`，约 868 KB。
 - `vits-melo-tts-zh_en/`，约 184 MB。
+- 源码打包脚本另外纳入 `silero_vad.onnx` 和实时连续会话实现，重新生成的包用于实时 VAD；原包校验记录不代表已包含这些新增内容。
 - llama.cpp b13642、whisper.cpp b5907 源码。
 - ARM64 CPython 3.11.12、uv 0.6.14 和 CPython 3.11 AArch64 wheels。
 

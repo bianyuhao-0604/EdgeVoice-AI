@@ -46,6 +46,11 @@ class ConversationManager:
             raise ValueError("There is no pending user turn")
         self._turns.pop()
 
+    def discard_last_turn(self) -> None:
+        if not self._turns:
+            raise ValueError("There is no turn to discard")
+        self._turns.pop()
+
     def messages_for_generation(self) -> list[dict[str, str]]:
         messages = [{"role": "system", "content": self.system_prompt}]
         for turn in self._turns:

@@ -1,5 +1,6 @@
 from pathlib import Path
 import tempfile
+import threading
 import unittest
 from unittest.mock import Mock
 
@@ -96,6 +97,66 @@ class VoiceAssistantTests(unittest.TestCase):
         self.assertEqual(result.status, "interrupted")
         self.assertEqual(assistant.conversation.turns, [])
         synthesizer.assert_not_called()
+
+    def test_interrupt_after_answer_is_added_discards_exchange(self):
+        assistant = self.make_assistant()
+        original_add_assistant = assistant.conversation.add_assistant
+
+        def add_and_interrupt(content):
+            original_add_assistant(content)
+            assistant.interrupt()
+
+        assistant.conversation.add_assistant = add_and_interrupt
+
+        result = assistant.ask("问题.wav")
+
+        self.assertEqual(result.status, "interrupted")
+        self.assertEqual(assistant.conversation.turns, [])
+
+    def test_interrupt_during_synthesis_discards_exchange(self):
+        assistant = self.make_assistant()
+
+        def interrupting_synthesis(text, output):
+            assistant.interrupt()
+            return SynthesisResult(output, 44100, 1.0, 0.2, 0.2, 44100)
+
+        assistant.synthesizer = interrupting_synthesis
+
+        result = assistant.ask("问题.wav")
+
+        self.assertEqual(result.status, "interrupted")
+        self.assertEqual(assistant.conversation.turns, [])
+
+    def test_generator_interrupt_exception_rolls_back_only_current_turn(self):
+        for has_previous_turn in (False, True):
+            with self.subTest(has_previous_turn=has_previous_turn):
+                assistant = self.make_assistant()
+                if has_previous_turn:
+                    assistant.conversation.add_exchange("旧问题", "旧回答")
+
+                def interrupt_and_fail(conversation, interrupt_event):
+                    assistant.interrupt()
+                    raise RuntimeError("Generation interrupted")
+
+                assistant.generator = interrupt_and_fail
+
+                result = assistant.ask("新问题.wav")
+
+                self.assertEqual(result.status, "interrupted")
+                expected = [{"user": "旧问题", "assistant": "旧回答"}] if has_previous_turn else []
+                self.assertEqual(assistant.conversation.turns, expected)
+
+    def test_external_interrupt_before_ask_skips_generation(self):
+        generator = Mock()
+        assistant = self.make_assistant(generate=generator)
+        interrupt_event = threading.Event()
+        interrupt_event.set()
+
+        result = assistant.ask("问题.wav", interrupt_event=interrupt_event)
+
+        self.assertEqual(result.status, "interrupted")
+        self.assertEqual(assistant.conversation.turns, [])
+        generator.assert_not_called()
 
     def test_generation_error_discards_pending_turn(self):
         def fail(conversation, interrupt_event):

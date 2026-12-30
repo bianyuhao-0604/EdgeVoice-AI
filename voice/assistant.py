@@ -69,8 +69,16 @@ class VoiceAssistant:
                 raise RuntimeError("Cannot save during an active voice turn")
             self.conversation.save(path)
 
-    def ask(self, audio_path: str | Path) -> VoiceTurnResult:
-        return self._run_turn(lambda: self.transcriber(Path(audio_path)))
+    def ask(
+        self,
+        audio_path: str | Path,
+        *,
+        interrupt_event: threading.Event | None = None,
+    ) -> VoiceTurnResult:
+        return self._run_turn(
+            lambda: self.transcriber(Path(audio_path)),
+            external_interrupt_event=interrupt_event,
+        )
 
     def ask_text(self, text: str) -> VoiceTurnResult:
         content = text.strip()
@@ -78,7 +86,11 @@ class VoiceAssistant:
             raise ValueError("Text is empty")
         return self._run_turn(lambda: TranscriptionResult(content, 0.0, 0.0, 0.0))
 
-    def _run_turn(self, transcription_factory: Callable[[], TranscriptionResult]) -> VoiceTurnResult:
+    def _run_turn(
+        self,
+        transcription_factory: Callable[[], TranscriptionResult],
+        external_interrupt_event: threading.Event | None = None,
+    ) -> VoiceTurnResult:
         with self._lock:
             if self._active:
                 raise RuntimeError("A voice turn is already active")
@@ -94,45 +106,63 @@ class VoiceAssistant:
         generation = None
         synthesis = None
         stage = "transcribing"
+
+        def is_interrupted() -> bool:
+            return self._interrupt_event.is_set() or (
+                external_interrupt_event is not None and external_interrupt_event.is_set()
+            )
+
+        def finish_interrupted() -> VoiceTurnResult:
+            if turn_index:
+                self.conversation.discard_last_turn()
+            return self._finish(
+                "interrupted",
+                turn_index,
+                recognized_text,
+                answer_text,
+                transcription,
+                generation,
+                synthesis,
+            )
+
         try:
             transcription = transcription_factory()
             recognized_text = transcription.text.strip()
             if not recognized_text:
                 return self._finish("error", turn_index, recognized_text, answer_text, transcription, generation, synthesis, "transcribing", "No speech was recognized")
+            if is_interrupted():
+                return finish_interrupted()
 
             turn_index = self._turn_counter + 1
             self._turn_counter = turn_index
             self.conversation.add_user(recognized_text)
             stage = "generating"
             self.state = stage
-            try:
-                generation = self.generator(
-                    self.conversation,
-                    interrupt_event=self._interrupt_event,
-                )
-            except Exception:
-                self.conversation.discard_pending()
-                raise
+            generation = self.generator(
+                self.conversation,
+                interrupt_event=self._interrupt_event,
+            )
 
-            if self._interrupt_event.is_set():
-                self.conversation.discard_pending()
-                return self._finish("interrupted", turn_index, recognized_text, answer_text, transcription, generation, synthesis)
+            if is_interrupted():
+                return finish_interrupted()
             answer_text = generation.text.strip()
             if not answer_text:
-                self.conversation.discard_pending()
                 raise ValueError("Qwen returned an empty answer")
             self.conversation.add_assistant(answer_text)
-            if self._interrupt_event.is_set():
-                return self._finish("interrupted", turn_index, recognized_text, answer_text, transcription, generation, synthesis)
+            if is_interrupted():
+                return finish_interrupted()
 
             stage = "synthesizing"
             self.state = stage
             synthesis = self.synthesizer(answer_text, self.output_dir / f"turn-{turn_index:03d}.wav")
-            if self._interrupt_event.is_set():
-                return self._finish("interrupted", turn_index, recognized_text, answer_text, transcription, generation, synthesis)
+            if is_interrupted():
+                return finish_interrupted()
             return self._finish("completed", turn_index, recognized_text, answer_text, transcription, generation, synthesis)
         except Exception as error:
-            if self._interrupt_event.is_set():
+            interrupted = is_interrupted()
+            if turn_index and (interrupted or stage != "synthesizing"):
+                self.conversation.discard_last_turn()
+            if interrupted:
                 return self._finish("interrupted", turn_index, recognized_text, answer_text, transcription, generation, synthesis)
             return self._finish("error", turn_index, recognized_text, answer_text, transcription, generation, synthesis, stage, str(error))
         finally:

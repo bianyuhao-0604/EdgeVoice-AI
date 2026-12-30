@@ -1,11 +1,12 @@
 import tempfile
 import unittest
+from unittest.mock import Mock
 import wave
 from pathlib import Path
 
 import numpy as np
 
-from voice.audio import read_pcm16_wav, record_microphone, resample_pcm16, write_pcm16_wav
+from voice.audio import SounddeviceWavPlayer, read_pcm16_wav, record_microphone, resample_pcm16, write_pcm16_wav
 
 
 class AudioTests(unittest.TestCase):
@@ -95,6 +96,56 @@ class AudioTests(unittest.TestCase):
             self.assertEqual(fake.kwargs["channels"], 1)
             self.assertEqual(fake.kwargs["device"], 2)
             self.assertEqual(fake.kwargs["dtype"], "int16")
+
+    def test_wav_player_uses_file_sample_rate_and_selected_device(self):
+        class FakeSoundDevice:
+            def __init__(self):
+                self.played = None
+                self.wait_calls = 0
+                self.wait_kwargs = None
+                self.stop_calls = 0
+
+            def play(self, samples, **kwargs):
+                self.played = (samples.copy(), kwargs)
+
+            def wait(self, **kwargs):
+                self.wait_calls += 1
+                self.wait_kwargs = kwargs
+
+            def stop(self):
+                self.stop_calls += 1
+
+        fake = FakeSoundDevice()
+        samples = np.array([0, 1000, -1000], dtype=np.int16)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "playback.wav"
+            write_pcm16_wav(path, samples, sample_rate=44100)
+            player = SounddeviceWavPlayer(device=3, sounddevice_module=fake)
+
+            player.play(path)
+            player.stop()
+
+        played_samples, kwargs = fake.played
+        np.testing.assert_array_equal(played_samples, samples)
+        self.assertEqual(kwargs["samplerate"], 44100)
+        self.assertEqual(kwargs["device"], 3)
+        self.assertEqual(fake.wait_calls, 1)
+        self.assertEqual(fake.wait_kwargs, {"ignore_errors": False})
+        self.assertEqual(fake.stop_calls, 1)
+
+    def test_wav_player_skips_start_when_interrupt_is_already_set(self):
+        sounddevice = Mock()
+        event = Mock()
+        event.is_set.return_value = True
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "playback.wav"
+            write_pcm16_wav(path, np.zeros(8, dtype=np.int16))
+            player = SounddeviceWavPlayer(sounddevice_module=sounddevice)
+
+            player.play(path, interrupt_event=event)
+
+        sounddevice.play.assert_not_called()
+        sounddevice.wait.assert_not_called()
 
     def test_recording_duration_is_bounded(self):
         with tempfile.TemporaryDirectory() as temp_dir:

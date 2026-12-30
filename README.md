@@ -7,7 +7,7 @@
 
 EdgeVoice-AI 是面向 NVIDIA Jetson AGX Orin 64GB 的本地中文语音助手项目。目标链路为 USB 麦克风 → VAD → Whisper → Qwen3-1.7B → 中文 TTS → 扬声器，并包含 LoRA/QLoRA 微调、GGUF 量化、FastAPI、PyQt6 和性能评估。
 
-当前**第十二阶段 Jetson 离线部署包已制作完成**：采用 GGUF Q4 + Whisper Small + Melo + FastAPI，不需要 PyTorch、merged HF 或 GUI。压缩包为 1.83GB，低于预设的 3GB 传输上限，无需分卷；安装说明和 ARM64 环境已同步，Jetson 实机验证尚未执行。
+当前处于 **Jetson 部署与实时语音集成阶段**：采用 GGUF Q4 + Whisper Small + Melo + FastAPI，不需要 PyTorch、merged HF 或 GUI。原离线包为 1.83GB；实时 VAD 连续会话、播放打断和安装路径修复已完成开发机验证，Jetson 实机安装、物理音频和断网验收仍在进行。
 
 ## 当前实测环境
 
@@ -16,7 +16,7 @@ EdgeVoice-AI 是面向 NVIDIA Jetson AGX Orin 64GB 的本地中文语音助手�
 - WSL2 Ubuntu 26.04.1，可访问 RTX 4060 和 `/mnt/d/Qwen-Voice-Assistant`。
 - WSL 系统 Python 3.14.4 无 pip/PyTorch；项目隔离环境已安装 Python 3.11.12 和 PyTorch `2.7.1+cu126`。
 - WSL CUDA 实测通过：RTX 4060、compute capability 8.9，FP16 矩阵乘法及归约结果 8.0。
-- Jetson 实机尚未连接，不能声称 JetPack、TensorRT 或音频设备已验证。
+- 已通过 Jetson 本地终端开始实机操作；Windows USB Device Mode 直连尚未建立，JetPack、TensorRT 和音频设备仍需逐项验证。
 
 详细状态和操作见 [环境文档](docs/03_ENVIRONMENT_SETUP.md)。十五阶段进度、验收对照和后续计划见 [项目开发报告书](docs/PROJECT_DEVELOPMENT_REPORT.md)。
 
@@ -122,6 +122,24 @@ export HF_HUB_DISABLE_XET=1
 - 两轮整轮 wall 分别为 18.021430 和 20.191846 秒，Qwen 冷加载 197.251649 秒单独记录。
 - 一次“过拟合”ASR 误识别导致偏题的原始结果也公开，未用成功案例覆盖。
 - 详见 [多轮对话文档](docs/11_CONVERSATION.md)、[评估报告](evaluation/voice_assistant_report.md)、[成功结果](evaluation/voice_assistant_results.json) 和 [ASR 失败证据](evaluation/voice_assistant_asr_failure.json)。
+
+## 实时 VAD 与连续语音对话
+
+- `voice/realtime_vad.py` 提供持续麦克风采集、Silero VAD 自动断句和 PCM16 WAV 保存。
+- `voice/realtime_conversation.py` 通过独立有界队列顺序调用 `VoiceAssistant`，使用 `segment_id` 关联每轮结果，明确记录丢片和处理错误。
+- 新语音开始可打断生成和播放；关闭、异常回滚和播放启动竞态均有回归测试。
+- ONNX VAD 模型大小为 1,807,522 字节，SHA-256 为 `a35ebf52fd3ce5f1469b2a36158dba761bc47b973ea3382b3186ca15b1f5af28`，已在 Windows/WSL 真实初始化并处理音频块。
+- Windows/WSL 全量测试均为 **201 passed, 59 subtests passed**；真实 UM10、扬声器和 Jetson 60 秒连续对话尚未验证。
+
+```bash
+python voice/realtime_chat.py \
+  --device 24 \
+  --playback-device <扬声器设备ID> \
+  --duration 60 \
+  --report logs/realtime/conversation-report.json
+```
+
+详见[实时 VAD 与连续会话文档](docs/STAGE2_REALTIME_VAD.md)。
 
 ## FastAPI 后端
 

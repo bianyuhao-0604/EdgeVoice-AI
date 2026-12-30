@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import threading
 from typing import Any
 import wave
 
@@ -87,3 +88,26 @@ def record_microphone(
     )
     sounddevice_module.wait()
     return write_pcm16_wav(output_path, samples, SAMPLE_RATE)
+
+
+class SounddeviceWavPlayer:
+    def __init__(self, device: str | int | None = None, sounddevice_module: Any | None = None):
+        if sounddevice_module is None:
+            import sounddevice
+
+            sounddevice_module = sounddevice
+        self.device = device
+        self.sounddevice = sounddevice_module
+        self._lock = threading.Lock()
+
+    def play(self, path: str | Path, interrupt_event: Any | None = None) -> None:
+        samples, sample_rate = read_pcm16_wav(path, expected_sample_rate=None)
+        with self._lock:
+            if interrupt_event is not None and interrupt_event.is_set():
+                return
+            self.sounddevice.play(samples, samplerate=sample_rate, device=self.device)
+        self.sounddevice.wait(ignore_errors=False)
+
+    def stop(self) -> None:
+        with self._lock:
+            self.sounddevice.stop()
