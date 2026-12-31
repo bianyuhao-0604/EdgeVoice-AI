@@ -1,14 +1,18 @@
 from pathlib import Path
+import subprocess
 import tempfile
 import threading
 import unittest
 from unittest.mock import Mock
 
+import numpy as np
+
 from inference.conversation import ConversationManager
 from inference.streaming import GenerationMetrics, GenerationResult
 from voice.assistant import VoiceAssistant
+from voice.audio import write_pcm16_wav
 from voice.tts import SynthesisResult
-from voice.whisper import TranscriptionResult
+from voice.whisper import TranscriptionResult, WhisperConfig, transcribe as whisper_transcribe
 
 
 def generation(text):
@@ -52,7 +56,7 @@ class VoiceAssistantTests(unittest.TestCase):
         self.assertEqual(len(assistant.conversation.turns), 2)
         self.assertEqual(assistant.state, "completed")
 
-    def test_transcriber_receives_current_interrupt_event(self):
+    def test_transcriber_receives_interrupt_signal(self):
         received_events = []
 
         def transcribe(path, event=None):
@@ -63,7 +67,10 @@ class VoiceAssistantTests(unittest.TestCase):
         result = assistant.ask("问题.wav")
 
         self.assertEqual(result.status, "completed")
-        self.assertEqual(received_events, [assistant._interrupt_event])
+        self.assertEqual(len(received_events), 1)
+        self.assertFalse(received_events[0].is_set())
+        assistant.interrupt()
+        self.assertTrue(received_events[0].is_set())
 
     def test_text_turn_skips_audio_transcription(self):
         transcriber = Mock(side_effect=AssertionError("audio transcriber must not be used"))
@@ -158,6 +165,63 @@ class VoiceAssistantTests(unittest.TestCase):
                 self.assertEqual(result.status, "interrupted")
                 expected = [{"user": "旧问题", "assistant": "旧回答"}] if has_previous_turn else []
                 self.assertEqual(assistant.conversation.turns, expected)
+
+    def test_external_interrupt_terminates_active_whisper_process(self):
+        root = Path(self.temp_dir.name)
+        executable = root / "whisper-cli"
+        model = root / "ggml-small.bin"
+        executable.write_bytes(b"executable")
+        model.write_bytes(b"model")
+        audio = root / "audio.wav"
+        write_pcm16_wav(audio, np.zeros(1600, dtype=np.int16))
+        config = WhisperConfig(executable, model, vad_model_path=None, timeout_seconds=0)
+        external_event = threading.Event()
+
+        class BlockingProcess:
+            def __init__(self):
+                self.returncode = 0
+                self.started = False
+                self.terminated = False
+                self.killed = False
+                self.wait_timeouts = []
+
+            def communicate(self, timeout=None):
+                self.started = True
+                external_event.set()
+                raise subprocess.TimeoutExpired("whisper-cli", timeout)
+
+            def terminate(self):
+                self.terminated = True
+                self.returncode = -15
+
+            def kill(self):
+                self.killed = True
+                self.returncode = -9
+
+            def wait(self, timeout=None):
+                self.wait_timeouts.append(timeout)
+                return self.returncode
+
+        process = BlockingProcess()
+
+        def transcribe(path, event=None):
+            return whisper_transcribe(
+                path,
+                config,
+                interrupt_event=event,
+                process_factory=lambda *args, **kwargs: process,
+            )
+
+        assistant = self.make_assistant(transcribe=transcribe)
+        result = assistant.ask(audio, interrupt_event=external_event)
+
+        self.assertEqual(result.status, "interrupted")
+        self.assertTrue(process.started)
+        self.assertTrue(process.terminated)
+        self.assertFalse(process.killed)
+        self.assertEqual(process.wait_timeouts, [5])
+        self.assertTrue(external_event.is_set())
+        self.assertFalse(assistant._interrupt_event.is_set())
 
     def test_external_interrupt_before_ask_skips_generation(self):
         generator = Mock()

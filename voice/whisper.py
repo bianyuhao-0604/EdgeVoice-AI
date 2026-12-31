@@ -6,7 +6,6 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
-import threading
 import time
 from typing import Any, Callable
 
@@ -76,7 +75,7 @@ def transcribe(
     config: WhisperConfig,
     runner: Callable[..., Any] | None = None,
     log_path: Path | None = None,
-    interrupt_event: threading.Event | None = None,
+    interrupt_event: Any | None = None,
     process_factory: Callable[..., Any] | None = None,
 ) -> TranscriptionResult:
     samples, sample_rate = read_pcm16_wav(audio_path)
@@ -105,6 +104,8 @@ def transcribe(
                 check=False,
             )
         else:
+            if interrupt_event is not None and interrupt_event.is_set():
+                raise RuntimeError("Whisper transcription interrupted")
             process = (process_factory or subprocess.Popen)(
                 command,
                 cwd=PROJECT_ROOT,

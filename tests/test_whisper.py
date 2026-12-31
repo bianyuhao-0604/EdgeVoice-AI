@@ -14,8 +14,9 @@ from voice.whisper import WhisperConfig, build_command, build_environment, trans
 
 
 class FakeProcess:
-    def __init__(self, command):
+    def __init__(self, command, on_communicate=None):
         self.command = command
+        self.on_communicate = on_communicate
         self.returncode = 0
         self.terminated = False
         self.killed = False
@@ -24,6 +25,8 @@ class FakeProcess:
 
     def communicate(self, timeout=None):
         self.communicate_timeouts.append(timeout)
+        if self.on_communicate is not None:
+            self.on_communicate()
         raise subprocess.TimeoutExpired(self.command, timeout)
 
     def terminate(self):
@@ -56,6 +59,19 @@ class SuccessfulProcess(FakeProcess):
             encoding="utf-8",
         )
         return "stdout", "stderr"
+
+
+class CumulativeOutputProcess(SuccessfulProcess):
+    def communicate(self, timeout=None):
+        self.communicate_timeouts.append(timeout)
+        if len(self.communicate_timeouts) == 1:
+            raise subprocess.TimeoutExpired(self.command, timeout, output="partial ", stderr="warning ")
+        output_base = Path(self.command[self.command.index("--output-file") + 1])
+        output_base.with_suffix(".json").write_text(
+            json.dumps({"transcription": [{"text": " 你好，"}, {"text": "世界。"}]}),
+            encoding="utf-8",
+        )
+        return "partial stdout", "warning stderr"
 
 
 class WhisperTests(unittest.TestCase):
@@ -157,12 +173,50 @@ class WhisperTests(unittest.TestCase):
         self.assertGreaterEqual(result.real_time_factor, 0.0)
         self.assertEqual(log_path.read_text(encoding="utf-8"), "stdout\nstderr")
 
+    def test_popen_path_preserves_cumulative_output_after_timeout(self):
+        audio = Path(self.temp_dir.name) / "audio.wav"
+        log_path = Path(self.temp_dir.name) / "logs" / "whisper.log"
+        write_pcm16_wav(audio, np.zeros(1600, dtype=np.int16))
+        processes = []
+
+        def process_factory(command, **kwargs):
+            process = CumulativeOutputProcess(command)
+            processes.append(process)
+            return process
+
+        result = transcribe(
+            audio,
+            self.config,
+            log_path=log_path,
+            process_factory=process_factory,
+        )
+
+        self.assertEqual(result.text, "你好，世界。")
+        self.assertEqual(processes[0].communicate_timeouts, [0.1, 0.1])
+        self.assertEqual(log_path.read_text(encoding="utf-8"), "partial stdout\nwarning stderr")
+
+    def test_preset_interrupt_does_not_start_process(self):
+        audio = Path(self.temp_dir.name) / "audio.wav"
+        write_pcm16_wav(audio, np.zeros(1600, dtype=np.int16))
+        event = threading.Event()
+        event.set()
+        process_factory = Mock(return_value=FakeProcess([]))
+
+        with self.assertRaisesRegex(RuntimeError, "interrupted"):
+            transcribe(
+                audio,
+                self.config,
+                interrupt_event=event,
+                process_factory=process_factory,
+            )
+
+        process_factory.assert_not_called()
+
     def test_interrupt_terminates_and_reaps_process(self):
         audio = Path(self.temp_dir.name) / "audio.wav"
         write_pcm16_wav(audio, np.zeros(1600, dtype=np.int16))
-        process = FakeProcess([])
         event = threading.Event()
-        event.set()
+        process = FakeProcess([], on_communicate=event.set)
 
         with self.assertRaisesRegex(RuntimeError, "interrupted"):
             transcribe(
@@ -179,9 +233,8 @@ class WhisperTests(unittest.TestCase):
     def test_interrupt_kills_process_when_terminate_wait_times_out(self):
         audio = Path(self.temp_dir.name) / "audio.wav"
         write_pcm16_wav(audio, np.zeros(1600, dtype=np.int16))
-        process = UnresponsiveProcess([])
         event = threading.Event()
-        event.set()
+        process = UnresponsiveProcess([], on_communicate=event.set)
 
         with self.assertRaisesRegex(RuntimeError, "interrupted"):
             transcribe(

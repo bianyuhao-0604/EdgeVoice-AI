@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import threading
 import time
-from typing import Callable
+from typing import Any, Callable
 
 from inference.conversation import ConversationManager
 from inference.streaming import GenerationResult
@@ -28,11 +28,22 @@ class VoiceTurnResult:
     error: str | None = None
 
 
+class _CombinedInterruptSignal:
+    def __init__(self, internal: threading.Event, external: threading.Event | None):
+        self._internal = internal
+        self._external = external
+
+    def is_set(self) -> bool:
+        return self._internal.is_set() or (
+            self._external is not None and self._external.is_set()
+        )
+
+
 class VoiceAssistant:
     def __init__(
         self,
         conversation: ConversationManager,
-        transcriber: Callable[[Path, threading.Event], TranscriptionResult],
+        transcriber: Callable[[Path, Any], TranscriptionResult],
         generator: Callable[..., GenerationResult],
         synthesizer: Callable[[str, Path], SynthesisResult],
         output_dir: str | Path = PROJECT_ROOT / "logs" / "assistant",
@@ -96,7 +107,7 @@ class VoiceAssistant:
 
     def _run_turn(
         self,
-        transcription_factory: Callable[[threading.Event], TranscriptionResult],
+        transcription_factory: Callable[[Any], TranscriptionResult],
         external_interrupt_event: threading.Event | None = None,
     ) -> VoiceTurnResult:
         with self._lock:
@@ -106,6 +117,10 @@ class VoiceAssistant:
             self._interrupt_event.clear()
             self.state = "transcribing"
 
+        interrupt_signal = _CombinedInterruptSignal(
+            self._interrupt_event,
+            external_interrupt_event,
+        )
         self._turn_started_at = time.perf_counter()
         recognized_text = ""
         answer_text = ""
@@ -116,9 +131,7 @@ class VoiceAssistant:
         stage = "transcribing"
 
         def is_interrupted() -> bool:
-            return self._interrupt_event.is_set() or (
-                external_interrupt_event is not None and external_interrupt_event.is_set()
-            )
+            return interrupt_signal.is_set()
 
         def finish_interrupted() -> VoiceTurnResult:
             if turn_index:
@@ -134,7 +147,7 @@ class VoiceAssistant:
             )
 
         try:
-            transcription = transcription_factory(self._interrupt_event)
+            transcription = transcription_factory(interrupt_signal)
             recognized_text = transcription.text.strip()
             if not recognized_text:
                 return self._finish("error", turn_index, recognized_text, answer_text, transcription, generation, synthesis, "transcribing", "No speech was recognized")
