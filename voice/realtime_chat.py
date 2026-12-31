@@ -21,7 +21,7 @@ from voice.audio import AplayWavPlayer, SounddeviceWavPlayer
 from voice.realtime_conversation import RealtimeConversation
 from voice.realtime_vad import RealtimeVADConfig, RealtimeVADRecorder, build_parser as build_vad_parser, parse_device
 from voice.speak import DEFAULT_MODEL_DIR
-from voice.tts import TTSConfig, synthesize
+from voice.tts import CachedTTS, TTSConfig, synthesize
 from voice.voice_chat import result_to_dict
 from voice.whisper import WhisperConfig, transcribe
 
@@ -82,6 +82,7 @@ def _run(args: argparse.Namespace) -> int:
     )
     whisper_config = create_cli_whisper_config(args)
     tts_config = TTSConfig(args.tts_model_dir)
+    tts = CachedTTS(tts_config, synthesize_func=synthesize)
     conversation_manager = (
         ConversationManager.load(args.session)
         if args.resume and args.session.is_file()
@@ -100,7 +101,7 @@ def _run(args: argparse.Namespace) -> int:
             conversation,
             interrupt_event=interrupt_event,
         ),
-        synthesizer=lambda text, output: synthesize(text, output, tts_config),
+        synthesizer=tts.synthesize,
         output_dir=args.assistant_output_dir,
     )
     player = None if args.no_playback else create_audio_player(args.playback_device)

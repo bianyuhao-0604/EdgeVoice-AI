@@ -16,7 +16,7 @@ from inference.qwen_model import QwenConfig, QwenModel
 from voice.asr import DEFAULT_EXECUTABLE, DEFAULT_MODEL, DEFAULT_VAD
 from voice.assistant import VoiceAssistant, VoiceTurnResult
 from voice.speak import DEFAULT_MODEL_DIR
-from voice.tts import TTSConfig, synthesize
+from voice.tts import CachedTTS, TTSConfig
 from voice.whisper import WhisperConfig, transcribe
 
 
@@ -60,12 +60,13 @@ def main(argv: list[str] | None = None) -> int:
         use_gpu=not args.whisper_cpu,
     )
     tts_config = TTSConfig(args.tts_model_dir)
+    tts = CachedTTS(tts_config)
     conversation = ConversationManager.load(args.session) if args.resume and args.session.is_file() else ConversationManager()
     assistant = VoiceAssistant(
         conversation=conversation,
         transcriber=lambda path, event: transcribe(path, whisper_config, log_path=args.output_dir / f"{path.stem}-whisper.log", interrupt_event=event),
         generator=lambda conversation, interrupt_event: qwen.generate(conversation, interrupt_event=interrupt_event),
-        synthesizer=lambda text, output: synthesize(text, output, tts_config),
+        synthesizer=tts.synthesize,
         output_dir=args.output_dir,
     )
 

@@ -11,7 +11,7 @@ from inference.qwen_model import QwenConfig, QwenModel
 from voice.asr import DEFAULT_EXECUTABLE, DEFAULT_MODEL, DEFAULT_VAD
 from voice.assistant import VoiceAssistant
 from voice.speak import DEFAULT_MODEL_DIR
-from voice.tts import TTSConfig, synthesize
+from voice.tts import CachedTTS, TTSConfig
 from voice.whisper import WhisperConfig, transcribe
 from backend.service import TaskManager
 
@@ -56,11 +56,12 @@ def create_default_manager() -> TaskManager:
     whisper_config = create_whisper_config()
     qwen = create_qwen_backend()
     tts_config = TTSConfig(DEFAULT_MODEL_DIR)
+    tts = CachedTTS(tts_config)
     assistant = VoiceAssistant(
         conversation=conversation,
         transcriber=lambda path, event: transcribe(path, whisper_config, log_path=output_dir / f"{path.stem}-whisper.log", interrupt_event=event),
         generator=lambda conversation, interrupt_event: qwen.generate(conversation, interrupt_event),
-        synthesizer=lambda text, output: synthesize(text, output, tts_config),
+        synthesizer=tts.synthesize,
         output_dir=output_dir,
     )
     return TaskManager(assistant, session_path)

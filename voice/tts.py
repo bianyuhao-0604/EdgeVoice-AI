@@ -1,7 +1,9 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+import inspect
 from pathlib import Path
+import threading
 import time
 from types import SimpleNamespace
 from typing import Any, Callable
@@ -29,6 +31,9 @@ class SynthesisResult:
     wall_seconds: float
     real_time_factor: float
     samples: int
+    model_init_seconds: float = 0.0
+    generation_seconds: float = 0.0
+    wav_write_seconds: float = 0.0
 
 
 def create_tts(config: TTSConfig) -> tuple[Any, Any]:
@@ -59,6 +64,43 @@ def create_tts(config: TTSConfig) -> tuple[Any, Any]:
     return sherpa_onnx.OfflineTts(tts_config), generation_config
 
 
+class CachedTTS:
+    def __init__(
+        self,
+        config: TTSConfig,
+        runtime_factory: Callable[[TTSConfig], tuple[Any, Any]] = create_tts,
+        synthesize_func: Callable[..., SynthesisResult] | None = None,
+    ):
+        self.config = config
+        self._runtime_factory = runtime_factory
+        self._synthesize_func = synthesize_func
+        self._legacy_synthesize = (
+            synthesize_func is not None
+            and "runtime" not in inspect.signature(synthesize_func).parameters
+        )
+        self._runtime: tuple[Any, Any] | None = None
+        self._model_init_seconds = 0.0
+        self._lock = threading.Lock()
+
+    def _get_runtime(self) -> tuple[tuple[Any, Any], float]:
+        with self._lock:
+            if self._runtime is None:
+                started_at = time.perf_counter()
+                self._runtime = self._runtime_factory(self.config)
+                self._model_init_seconds = time.perf_counter() - started_at
+            model_init_seconds = self._model_init_seconds
+            self._model_init_seconds = 0.0
+            return self._runtime, model_init_seconds
+
+    def synthesize(self, text: str, output_path: Path) -> SynthesisResult:
+        if self._legacy_synthesize:
+            return self._synthesize_func(text, output_path, self.config)
+        runtime, model_init_seconds = self._get_runtime()
+        synthesize_func = self._synthesize_func or synthesize
+        result = synthesize_func(text, output_path, self.config, runtime=runtime)
+        return replace(result, model_init_seconds=round(model_init_seconds, 6))
+
+
 def write_soundfile(path: Path, samples: np.ndarray, sample_rate: int) -> None:
     import soundfile
 
@@ -71,6 +113,7 @@ def synthesize(
     config: TTSConfig,
     tts_factory: Callable[..., Any] | None = None,
     wave_writer: Callable[..., None] | None = None,
+    runtime: tuple[Any, Any] | None = None,
 ) -> SynthesisResult:
     content = text.strip()
     if not content:
@@ -83,7 +126,9 @@ def synthesize(
     output = output_path.absolute()
     output.parent.mkdir(parents=True, exist_ok=True)
 
-    if tts_factory is None:
+    if runtime is not None:
+        tts, generation_config = runtime
+    elif tts_factory is None:
         tts, generation_config = create_tts(config)
     else:
         tts = tts_factory(config)
@@ -93,13 +138,15 @@ def synthesize(
 
     started_at = time.perf_counter()
     audio = tts.generate(content, generation_config)
-    wall_seconds = time.perf_counter() - started_at
+    write_started_at = time.perf_counter()
+    wall_seconds = write_started_at - started_at
     samples = np.asarray(audio.samples, dtype=np.float32)
     if samples.size == 0:
         raise ValueError("TTS returned empty audio")
     sample_rate = int(audio.sample_rate)
     audio_seconds = samples.size / sample_rate
     wave_writer(output, samples, sample_rate)
+    wav_write_seconds = time.perf_counter() - write_started_at
 
     with wave.open(str(output), "rb") as source:
         if source.getnchannels() != 1 or source.getsampwidth() != 2 or source.getframerate() != sample_rate:
@@ -111,4 +158,6 @@ def synthesize(
         wall_seconds=round(wall_seconds, 6),
         real_time_factor=round(wall_seconds / audio_seconds, 6),
         samples=int(samples.size),
+        generation_seconds=round(wall_seconds, 6),
+        wav_write_seconds=round(wav_write_seconds, 6),
     )
