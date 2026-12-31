@@ -26,14 +26,16 @@ def build_conversation_prompt(conversation: ConversationManager) -> str:
 
 def parse_llama_perf(stderr: str) -> dict[str, float | int | None]:
     prompt_match = re.search(
-        r"^\s*llama_perf_context_print:\s*prompt eval time\s*=\s*"
+        r"^\s*(?:llama_perf_context_print:|[^\n]*slot print_timing:)[^\n]*?"
+        r"\bprompt eval time\s*=\s*"
         r"[0-9]+(?:\.[0-9]+)?\s*ms\s*/\s*(\d+)\s+tokens\b",
         stderr,
         re.MULTILINE,
     )
     eval_match = re.search(
-        r"^\s*llama_perf_context_print:\s*eval time\s*=\s*"
-        r"([0-9]+(?:\.[0-9]+)?)\s*ms\s*/\s*(\d+)\s+runs\b[^\n]*",
+        r"^\s*(?:llama_perf_context_print:|[^\n]*slot print_timing:)[^\n]*?"
+        r"(?<!prompt )\beval time\s*=\s*"
+        r"([0-9]+(?:\.[0-9]+)?)\s*ms\s*/\s*(\d+)\s+(?:runs|tokens)\b[^\n]*",
         stderr,
         re.MULTILINE,
     )
@@ -51,6 +53,13 @@ def parse_llama_perf(stderr: str) -> dict[str, float | int | None]:
             eval_milliseconds = float(eval_match.group(1))
             if eval_milliseconds > 0:
                 tokens_per_second = generated_tokens / (eval_milliseconds / 1000.0)
+    if tokens_per_second is None:
+        summary_match = re.search(
+            r"\bGeneration:\s*([0-9]+(?:\.[0-9]+)?)\s*t/s\b",
+            stderr,
+        )
+        if summary_match:
+            tokens_per_second = float(summary_match.group(1))
 
     return {
         "prompt_tokens": int(prompt_match.group(1)) if prompt_match else None,
@@ -107,6 +116,7 @@ class LlamaCppQwen:
                 "--top-p", "0.8",
                 "--top-k", "20",
                 "--min-p", "0",
+                "--log-verbosity", "3",
                 "--no-display-prompt",
                 "--simple-io",
                 "--output", str(answer_path),
@@ -133,7 +143,7 @@ class LlamaCppQwen:
             started_at = time.perf_counter()
             while True:
                 try:
-                    _, stderr = process.communicate(timeout=0.1)
+                    stdout, stderr = process.communicate(timeout=0.1)
                     break
                 except subprocess.TimeoutExpired:
                     if interrupt_event is not None and interrupt_event.is_set():
@@ -148,7 +158,7 @@ class LlamaCppQwen:
                 raise RuntimeError(f"llama-cli failed with exit code {process.returncode}: {stderr[-1000:]}")
             generation_seconds = time.perf_counter() - started_at
             answer = answer_path.read_text(encoding="utf-8").split("Assistant:\n", 1)[-1].strip()
-        performance = parse_llama_perf(stderr)
+        performance = parse_llama_perf(f"{stdout}\n{stderr}")
         return GenerationResult(
             text=answer,
             metrics=GenerationMetrics(
