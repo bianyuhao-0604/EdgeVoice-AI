@@ -23,32 +23,52 @@ class FakeAssistant:
     def __init__(self):
         self.conversation = ConversationManager()
         self.state = "idle"
-        self.interrupted = False
+        self._interrupt_event = threading.Event()
         self.release = threading.Event()
         self.release.set()
+        self.start_release = threading.Event()
+        self.start_release.set()
+        self.ask_entered = threading.Event()
+        self.save_started = threading.Event()
+        self.save_release = threading.Event()
+        self.save_release.set()
 
-    def ask_text(self, text):
-        self.release.wait()
-        if self.interrupted:
+    @property
+    def interrupted(self):
+        return self._interrupt_event.is_set()
+
+    def ask_text(self, text, *, interrupt_event=None):
+        self.ask_entered.set()
+        self.start_release.wait()
+        self._interrupt_event.clear()
+        while not self.release.wait(0.01):
+            if self._interrupt_event.is_set() or (
+                interrupt_event is not None and interrupt_event.is_set()
+            ):
+                break
+        if self._interrupt_event.is_set() or (
+            interrupt_event is not None and interrupt_event.is_set()
+        ):
             self.state = "interrupted"
             return VoiceTurnResult("interrupted", 1, 0.0, text)
         self.conversation.add_exchange(text, "回答")
         self.state = "completed"
         return VoiceTurnResult("completed", 1, 0.0, text, "回答")
 
-    def ask(self, path):
-        return self.ask_text(Path(path).stem)
+    def ask(self, path, *, interrupt_event=None):
+        return self.ask_text(Path(path).stem, interrupt_event=interrupt_event)
 
     def interrupt(self):
-        self.interrupted = True
+        self._interrupt_event.set()
         self.state = "interrupting"
-        self.release.set()
 
     def clear(self):
         self.conversation.clear()
         self.state = "idle"
 
     def save(self, path):
+        self.save_started.set()
+        self.save_release.wait()
         self.saved_path = path
 
 
@@ -82,6 +102,25 @@ class TaskManagerTests(unittest.TestCase):
                 self.assertEqual(interrupting["status"], "interrupting")
                 self.assertTrue(assistant.interrupted)
             finally:
+                assistant.release.set()
+                manager.close()
+
+    def test_interrupt_before_ask_start_survives_internal_event_clear(self):
+        assistant = FakeAssistant()
+        assistant.start_release.clear()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            manager = TaskManager(assistant, Path(temp_dir) / "session.json")
+            try:
+                record = manager.submit_text("问题")
+                self.assertTrue(assistant.ask_entered.wait(2.0))
+
+                interrupting = manager.interrupt(record["task_id"])
+                assistant.start_release.set()
+
+                wait_for_status(manager, record["task_id"], "interrupted")
+                self.assertEqual(interrupting["status"], "interrupting")
+            finally:
+                assistant.start_release.set()
                 assistant.release.set()
                 manager.close()
 
@@ -133,6 +172,36 @@ class TaskManagerTests(unittest.TestCase):
                     manager.submit_text("C")
             finally:
                 assistant.release.set()
+                manager.close()
+
+    def test_close_preserves_completed_status_while_save_is_blocked(self):
+        assistant = FakeAssistant()
+        assistant.save_release.clear()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            manager = TaskManager(assistant, Path(temp_dir) / "session.json")
+            close_thread = None
+            try:
+                record = manager.submit_text("问题")
+                wait_for_status(manager, record["task_id"], "completed")
+                self.assertTrue(assistant.save_started.wait(2.0))
+
+                close_thread = threading.Thread(target=manager.close)
+                close_thread.start()
+                deadline = time.monotonic() + 2.0
+                while not manager._closed and time.monotonic() < deadline:
+                    time.sleep(0.01)
+
+                self.assertTrue(manager._closed)
+                self.assertEqual(manager.get(record["task_id"])["status"], "completed")
+                assistant.save_release.set()
+                close_thread.join(2.0)
+                self.assertFalse(close_thread.is_alive())
+                self.assertEqual(manager.get(record["task_id"])["status"], "completed")
+            finally:
+                assistant.save_release.set()
+                assistant.release.set()
+                if close_thread is not None:
+                    close_thread.join(2.0)
                 manager.close()
 
     def test_clear_rejects_active_task_and_clears_finished_session(self):

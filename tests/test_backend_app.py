@@ -33,13 +33,15 @@ class BackendAppTests(unittest.TestCase):
         assistant.state = "idle"
         assistant.output_dir = root
 
-        def ask_text(text):
+        def ask_text(text, *, interrupt_event=None):
             assistant.conversation.add_exchange(text, "回答")
             assistant.state = "completed"
             return VoiceTurnResult("completed", 1, 0.0, text, "回答")
 
         assistant.ask_text.side_effect = ask_text
-        assistant.ask.side_effect = lambda path: ask_text(path.stem)
+        assistant.ask.side_effect = lambda path, *, interrupt_event=None: ask_text(
+            path.stem, interrupt_event=interrupt_event
+        )
         assistant.clear.side_effect = assistant.conversation.clear
         self.manager = TaskManager(assistant, root / "session.json")
         self.client = TestClient(create_app(self.manager, upload_dir=root / "uploads"))

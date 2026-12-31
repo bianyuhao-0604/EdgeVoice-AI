@@ -158,6 +158,18 @@ class VoiceAssistantTests(unittest.TestCase):
         self.assertEqual(assistant.conversation.turns, [])
         generator.assert_not_called()
 
+    def test_external_interrupt_before_text_ask_skips_generation(self):
+        generator = Mock()
+        assistant = self.make_assistant(generate=generator)
+        interrupt_event = threading.Event()
+        interrupt_event.set()
+
+        result = assistant.ask_text("文本问题", interrupt_event=interrupt_event)
+
+        self.assertEqual(result.status, "interrupted")
+        self.assertEqual(assistant.conversation.turns, [])
+        generator.assert_not_called()
+
     def test_generation_error_discards_pending_turn(self):
         def fail(conversation, interrupt_event):
             raise RuntimeError("generation failed")

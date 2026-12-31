@@ -31,6 +31,7 @@ class TaskManager:
         self.session_path = Path(session_path)
         self._tasks: dict[str, TaskRecord] = {}
         self._futures: dict[str, Future] = {}
+        self._interrupt_events: dict[str, threading.Event] = {}
         self._running_task_id: str | None = None
         self._closed = False
         self._lock = threading.Lock()
@@ -53,6 +54,7 @@ class TaskManager:
             if self._closed:
                 raise RuntimeError("Task manager is closed")
             self._tasks[task_id] = TaskRecord(task_id=task_id, status="queued")
+            self._interrupt_events[task_id] = threading.Event()
             self._futures[task_id] = self._executor.submit(self._run, task_id, kind, payload)
         return asdict(self._tasks[task_id])
 
@@ -65,9 +67,13 @@ class TaskManager:
             self._running_task_id = task_id
         try:
             if kind == "text":
-                result = self.assistant.ask_text(payload)
+                result = self.assistant.ask_text(
+                    payload, interrupt_event=self._interrupt_events[task_id]
+                )
             else:
-                result = self.assistant.ask(payload)
+                result = self.assistant.ask(
+                    payload, interrupt_event=self._interrupt_events[task_id]
+                )
             with self._lock:
                 record = self._tasks[task_id]
                 record.result = result_to_dict(result)
@@ -98,10 +104,12 @@ class TaskManager:
             if record.status not in ACTIVE_STATUSES:
                 raise TaskStateError(f"Task {task_id} has already finished")
             if record.status == "queued":
+                self._interrupt_events[task_id].set()
                 self._futures[task_id].cancel()
                 record.status = "interrupted"
             elif record.status == "running":
                 record.status = "interrupting"
+                self._interrupt_events[task_id].set()
                 self.assistant.interrupt()
             return copy.deepcopy(asdict(record))
 
@@ -129,9 +137,13 @@ class TaskManager:
             self._closed = True
             for task_id, record in self._tasks.items():
                 if record.status == "queued":
+                    self._interrupt_events[task_id].set()
                     self._futures[task_id].cancel()
                     record.status = "interrupted"
             if self._running_task_id is not None:
-                self._tasks[self._running_task_id].status = "interrupting"
-                self.assistant.interrupt()
+                record = self._tasks[self._running_task_id]
+                if record.status == "running":
+                    record.status = "interrupting"
+                    self._interrupt_events[self._running_task_id].set()
+                    self.assistant.interrupt()
         self._executor.shutdown(wait=True, cancel_futures=True)

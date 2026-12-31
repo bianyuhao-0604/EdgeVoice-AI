@@ -80,11 +80,19 @@ class VoiceAssistant:
             external_interrupt_event=interrupt_event,
         )
 
-    def ask_text(self, text: str) -> VoiceTurnResult:
+    def ask_text(
+        self,
+        text: str,
+        *,
+        interrupt_event: threading.Event | None = None,
+    ) -> VoiceTurnResult:
         content = text.strip()
         if not content:
             raise ValueError("Text is empty")
-        return self._run_turn(lambda: TranscriptionResult(content, 0.0, 0.0, 0.0))
+        return self._run_turn(
+            lambda: TranscriptionResult(content, 0.0, 0.0, 0.0),
+            external_interrupt_event=interrupt_event,
+        )
 
     def _run_turn(
         self,
