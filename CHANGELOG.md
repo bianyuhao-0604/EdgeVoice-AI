@@ -87,13 +87,11 @@
 - `f308498` 已推送，GitHub Actions run `52730482471` 成功；独立代码复审 Spec/Quality 均通过。
 - 最新离线包为 1,833,870,707 字节，SHA-256 为 `931ced98551730cf71df7c2e565aa94baa88ee28fa1dbeb3e1f06a314f7b83ff`；归档哈希和必需实时源码、ONNX 模型、Whisper 环境配置及 `AplayWavPlayer` 均已核验。
 - Jetson 离线安装、ARM64 CUDA 构建、FastAPI 文本/WAV、HDMI 播放与打断均获得实机成功结果，详见 `evaluation/jetson_report.md`。
-- UM10 持续采集无丢块，ALSA 捕获音量 0% 已修正；真实人声 VAD、主观听音和断网整链路仍待完成。
+- UM10 PulseAudio 真实人声、完整实时问答、蓝牙耳机听音、断网冷启动文本/WAV 和断网实时问答均通过；保留术语误识别与短噪声误切分证据。
 
 ### Pending
 
-- Jetson 实机健康检查。
-- Jetson 部署、实际扬声器播放和硬件打断。
 - API 公网认证、多用户会话隔离和生产部署。
-- TTS 混合术语质量改进、主观听音、扬声器和连续播放。
-- sounddevice 直采调整、更多真实人声/噪声评估和连续语音端点控制。
+- TTS 混合术语质量改进。
+- 更多真实人声/噪声评估和连续语音端点控制。
 - OOM 后自动切换到 4-bit/短序列的恢复分支尚未由真实 OOM 触发验证。

@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "status": "passed",
+  "runtime_error": null,
+  "vad": {
+    "total_audio_seconds": 29.952,
+    "total_speech_segments": 1,
+    "total_dropped_blocks": 0,
+    "average_segment_duration": 3.17,
+    "vad_processing_time": 0.869288682003571,
+    "audio_capture_time": 30.05573907299913,
+    "average_cpu_percent": 111.39763513513495,
+    "peak_rss_bytes": 449249280
+  },
+  "dropped_segments": 0,
+  "processing_errors": 0,
+  "playback_errors": 0,
+  "turns": [
+    {
+      "segment_id": 1,
+      "status": "completed",
+      "turn_index": 1,
+      "wall_seconds": 13.090882,
+      "recognized_text": "用一句话说明什么是极其学习",
+      "answer_text": "极其学习指通过大量练习和反复尝试来掌握某项技能。",
+      "transcription": {
+        "text": "用一句话说明什么是极其学习",
+        "audio_seconds": 3.17,
+        "wall_seconds": 1.537722,
+        "real_time_factor": 0.485086
+      },
+      "generation": {
+        "text": "极其学习指通过大量练习和反复尝试来掌握某项技能。",
+        "metrics": {
+          "prompt_tokens": 0,
+          "generated_tokens": 0,
+          "load_time_seconds": 0.0,
+          "time_to_first_token_seconds": null,
+          "generation_seconds": 2.025988,
+          "tokens_per_second": 0.0,
+          "peak_gpu_memory_bytes": null
+        }
+      },
+      "synthesis": {
+        "output_path": "/home/edison/EdgeVoice-AI/logs/assistant-realtime/turn-001.wav",
+        "sample_rate": 44100,
+        "audio_seconds": 4.117166,
+        "wall_seconds": 4.935445,
+        "real_time_factor": 1.198748,
+        "samples": 181567
+      },
+      "error_stage": null,
+      "error": null
+    }
+  ],
+  "session_path": "logs/assistant-realtime/session.json"
+}

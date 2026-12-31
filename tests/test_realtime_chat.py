@@ -146,9 +146,11 @@ class RealtimeChatTests(unittest.TestCase):
                 raise RuntimeError("capture failed")
 
         original_close = RealtimeConversation.close
+        close_timeouts = []
 
-        def close_then_raise(instance):
-            original_close(instance)
+        def close_then_raise(instance, timeout=None):
+            close_timeouts.append(timeout)
+            original_close(instance, timeout=timeout)
             raise RuntimeError("close failed")
 
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -187,6 +189,7 @@ class RealtimeChatTests(unittest.TestCase):
             self.assertEqual(exit_code, 1)
             self.assertEqual(report["status"], "failed")
             self.assertEqual(report["runtime_error"], "capture failed")
+            self.assertEqual(close_timeouts, [30.0])
 
     def test_live_worker_after_close_timeout_skips_partial_save_and_turns(self):
         with tempfile.TemporaryDirectory() as temp_dir:

@@ -1,12 +1,12 @@
 # EdgeVoice-AI 新会话项目交接
 
-最后更新：2026-12-31（Jetson 安装、文本/WAV、播放与打断已通过，真实人声与断网验收待完成）
+最后更新：2026-12-31（Jetson 断网文本、WAV、真实人声和蓝牙实时问答均已通过）
 
 ## 1. 新会话首先做什么
 
-1. **当前最高优先级是完成 UM10 真实人声和断网整链路验收。** Jetson 离线安装、ARM64 CUDA 构建、FastAPI 文本/WAV、HDMI 播放与打断均已通过，证据见 `evaluation/jetson_report.md`。
-2. 安装路径已修复，Jetson 解压副本和仓库均使用 `../../..`。Windows 可通过专用密钥非交互 SSH 连接 `edison@192.168.55.1`。
-3. Whisper 路径和 GPU 已由 `deployment/jetson/env.sh` 配置；Jetson 播放使用 `AplayWavPlayer`，避免 PortAudio 跨线程停止阻塞。
+1. **Jetson 实机验收已完成。** 离线安装、ARM64 CUDA 构建、FastAPI 文本/WAV、UM10 真实人声、中文 TTS、蓝牙耳机播放与打断、断网冷启动及实时问答均通过，证据见 `evaluation/jetson_report.md`。
+2. 后续工作是识别与断句质量优化：保留一次“机器学习/极其学习”误识别，以及一次 0.418 秒环境噪声误切分。
+3. Windows 可通过专用密钥非交互 SSH 连接 `edison@192.168.55.1`；Jetson 输入使用 PulseAudio UM10，输出使用 `pulse` 跟随蓝牙耳机。
 4. 第六至十一阶段的模型下载、训练、量化、ASR/TTS 基准和后端/前端联调均已完成，不要重复执行；既有结果和限制见下文。
 5. UM10 Windows 手动真实人声已由 Small + CUDA + VAD 成功识别，证据为 `evaluation/whisper_um10_result.json`；物理音频设备和 Jetson 整链路仍需验证。
 6. 实时 VAD 已接入 `VoiceAssistant`，新增 `voice/realtime_chat.py`、有界会话队列、播放打断和异常报告。独立代码审查最终 Spec/Quality 均通过；Windows/WSL 全量各 `207 passed, 59 subtests passed`。真实 ONNX 初始化和音频处理通过，UM10 持续采集无丢块，但真实人声断句尚未获得。

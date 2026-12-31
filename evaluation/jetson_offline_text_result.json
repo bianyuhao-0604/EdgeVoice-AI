@@ -1,0 +1,40 @@
+{
+  "task_id": "50fcdb7893e749cf97b40bdabae1a796",
+  "status": "completed",
+  "result": {
+    "status": "completed",
+    "turn_index": 1,
+    "wall_seconds": 16.027259,
+    "recognized_text": "请用一句话说明什么是机器学习。",
+    "answer_text": "机器学习是一种通过数据训练模型，让模型自动学习数据中的模式和规律，从而做出预测或决策的技术。",
+    "transcription": {
+      "text": "请用一句话说明什么是机器学习。",
+      "audio_seconds": 0.0,
+      "wall_seconds": 0.0,
+      "real_time_factor": 0.0
+    },
+    "generation": {
+      "text": "机器学习是一种通过数据训练模型，让模型自动学习数据中的模式和规律，从而做出预测或决策的技术。",
+      "metrics": {
+        "prompt_tokens": 0,
+        "generated_tokens": 0,
+        "load_time_seconds": 0.0,
+        "time_to_first_token_seconds": null,
+        "generation_seconds": 2.370634,
+        "tokens_per_second": 0.0,
+        "peak_gpu_memory_bytes": null
+      }
+    },
+    "synthesis": {
+      "output_path": "/home/edison/EdgeVoice-AI/logs/assistant/turn-001.wav",
+      "sample_rate": 44100,
+      "audio_seconds": 8.103764,
+      "wall_seconds": 9.122653,
+      "real_time_factor": 1.12573,
+      "samples": 357376
+    },
+    "error_stage": null,
+    "error": null
+  },
+  "error": null
+}

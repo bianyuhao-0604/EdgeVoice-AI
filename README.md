@@ -7,7 +7,7 @@
 
 EdgeVoice-AI 是面向 NVIDIA Jetson AGX Orin 64GB 的本地中文语音助手项目。目标链路为 USB 麦克风 → VAD → Whisper → Qwen3-1.7B → 中文 TTS → 扬声器，并包含 LoRA/QLoRA 微调、GGUF 量化、FastAPI、PyQt6 和性能评估。
 
-当前处于 **Jetson 实机验收阶段**：离线安装、ARM64 CUDA 构建、FastAPI 文本/WAV、HDMI 播放和打断均已通过。实时 VAD 连续会话已完成开发机验证；UM10 真实人声断句、主观听音和断网整链路仍待完成。最新实机证据见 `evaluation/jetson_report.md`。
+当前 **Jetson 完全离线中文语音助手已完成实机验收**：离线安装、ARM64 CUDA 构建、FastAPI 文本/WAV、UM10 真实人声、Qwen、中文 TTS、蓝牙耳机播放与打断均通过。断网冷启动、文本、WAV 和实时蓝牙问答均成功；保留术语误识别与环境噪声误切分的质量边界。完整证据见 `evaluation/jetson_report.md`。
 
 ## 当前实测环境
 

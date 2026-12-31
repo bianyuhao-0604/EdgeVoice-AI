@@ -1,0 +1,10 @@
+{
+  "audio_path": "logs/realtime-pulse/segment_001.wav",
+  "model_path": "/home/edison/EdgeVoice-AI/models/whisper/ggml-small.bin",
+  "vad_model_path": "/home/edison/EdgeVoice-AI/models/whisper/ggml-silero-v6.2.0.bin",
+  "requested_backend": "gpu",
+  "text": "用一句话说明什么是机器学习",
+  "audio_seconds": 2.434,
+  "wall_seconds": 1.491906,
+  "real_time_factor": 0.612944
+}

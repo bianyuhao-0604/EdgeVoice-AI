@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "status": "completed_with_errors",
+  "runtime_error": null,
+  "vad": {
+    "total_audio_seconds": 29.952,
+    "total_speech_segments": 2,
+    "total_dropped_blocks": 0,
+    "average_segment_duration": 1.762,
+    "vad_processing_time": 0.5541984380070062,
+    "audio_capture_time": 30.059693670000343,
+    "average_cpu_percent": 104.3284745762711,
+    "peak_rss_bytes": 450707456
+  },
+  "dropped_segments": 0,
+  "processing_errors": 0,
+  "playback_errors": 0,
+  "turns": [
+    {
+      "segment_id": 1,
+      "status": "completed",
+      "turn_index": 1,
+      "wall_seconds": 13.113806,
+      "recognized_text": "用一句话说明什么是机器学习",
+      "answer_text": "机器学习是让计算机通过数据学习规律并做出预测或决策。",
+      "transcription": {
+        "text": "用一句话说明什么是机器学习",
+        "audio_seconds": 3.106,
+        "wall_seconds": 1.424621,
+        "real_time_factor": 0.458667
+      },
+      "generation": {
+        "text": "机器学习是让计算机通过数据学习规律并做出预测或决策。",
+        "metrics": {
+          "prompt_tokens": 0,
+          "generated_tokens": 0,
+          "load_time_seconds": 0.0,
+          "time_to_first_token_seconds": null,
+          "generation_seconds": 2.056769,
+          "tokens_per_second": 0.0,
+          "peak_gpu_memory_bytes": null
+        }
+      },
+      "synthesis": {
+        "output_path": "/home/edison/EdgeVoice-AI/logs/assistant-offline-final/turn-001.wav",
+        "sample_rate": 44100,
+        "audio_seconds": 4.562721,
+        "wall_seconds": 5.173438,
+        "real_time_factor": 1.133849,
+        "samples": 201216
+      },
+      "error_stage": null,
+      "error": null
+    },
+    {
+      "segment_id": 2,
+      "status": "error",
+      "turn_index": 0,
+      "wall_seconds": 0.649427,
+      "recognized_text": "",
+      "answer_text": "",
+      "transcription": {
+        "text": "",
+        "audio_seconds": 0.418,
+        "wall_seconds": 0.646519,
+        "real_time_factor": 1.546695
+      },
+      "generation": null,
+      "synthesis": null,
+      "error_stage": "transcribing",
+      "error": "No speech was recognized"
+    }
+  ],
+  "session_path": "logs/assistant-offline-final/session.json"
+}

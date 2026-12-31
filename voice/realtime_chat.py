@@ -124,7 +124,7 @@ def _run(args: argparse.Namespace) -> int:
     finally:
         worker_running = False
         try:
-            realtime.close()
+            realtime.close(timeout=30.0)
         except Exception as error:
             worker_running = realtime.worker_is_alive
             if runtime_error is None:

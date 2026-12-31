@@ -38,24 +38,32 @@
 
 ## 音频播放与打断
 
-- 系统 `aplay -D plughw:0,3` 完整播放生成的中文 WAV 成功。
+- 系统 `aplay -D plughw:0,3` 完整播放生成的中文 WAV 成功，用户已确认实际听到声音。
+- 蓝牙耳机 F3 已连接，PulseAudio 默认 sink 为 `bluez_sink.BA_20_FF_2F_6E_1A.a2dp_sink`；通过 `aplay -D pulse` 重放成功，Jetson 默认播放配置已改为 `pulse` 以跟随蓝牙耳机。
 - `SounddeviceWavPlayer` 的 `play/wait/stop` 跨线程停止在 Jetson 上出现阻塞，显式阻塞 `OutputStream.write()` 也无法由 `abort()` 可靠解除。
 - Jetson 环境因此改用 `AplayWavPlayer`，播放 1 秒后停止返回 `{'stopped': True}`，没有残留播放进程。
-- 尚未获得用户主观“实际听到声音”的确认。
+- 用户已确认通过 HDMI 和蓝牙耳机实际听到中文回答。
 
-## UM10 当前结果与限制
+## UM10 真实人声与实时问答
 
-- ALSA 和 sounddevice 均识别 UM10，sounddevice 设备 ID 为 24。
+- ALSA 和 sounddevice 均识别 UM10；直接 ALSA 设备 ID 为 24，PulseAudio 设备 ID 为 26。
 - 10 秒冒烟和 60 秒持续采集均正常结束，无丢块；60 秒处理 59.968 秒音频，VAD processing 1.564 秒，峰值 RSS 77.8 MiB。
-- ALSA `Mic` 初始捕获音量为 0%，已修正为 50%。
-- 双通道原始测试两通道数据一致，峰值 719、RMS 104.64；当前 60 秒和 30 秒测试均未获得 VAD 人声片段。
-- 这些结果证明持续采集与 VAD 资源管理可运行，但不构成真实人声断句或识别通过。需要用户在采集期间实际对 UM10 说话。
+- ALSA `Mic` 初始捕获音量为 0%，已修正；直接 ALSA 通道电平很低且多次没有 VAD 片段。
+- 改用 PulseAudio 后，20 秒测试获得 1 个 2.434 秒真实人声片段，峰值 0.901123、RMS 0.186350、无丢块。
+- 该片段由 Jetson 原生 Whisper 识别为“用一句话说明什么是机器学习”，wall 1.491906 秒、RTF 0.612944。证据：`evaluation/jetson_um10_asr_result.json`。
+- 完整实时 CLI 已获得 1 个片段并依次完成 ASR、Qwen、TTS 和播放，整轮 wall 13.090882 秒，处理/播放错误均为 0。证据：`evaluation/jetson_realtime_result.json`。
+- 该次完整问答将“机器学习”误识别为“极其学习”，导致回答偏题；功能链路通过不代表识别内容正确。80% 音量复测未获得片段，不能作为改善证据。
+- 真实麦克风输入设备应使用 PulseAudio（当前 ID 26），而不是直接 ALSA ID 24。
 
-## 断网状态
+## 断网验收
 
-- USB 网络控制通道可用，Jetson 同时通过 `wlP1p1s0` 连接外网。
-- 非特权 `nmcli device disconnect wlP1p1s0` 被 NetworkManager 授权策略拒绝，当前尚未完成断网测试。
-- 需要用户在 Jetson 桌面暂时关闭 Wi-Fi，或提供一次授权的断开操作；USB 通道应保持连接。
+- 用户关闭 Jetson Wi-Fi 后，`wlP1p1s0` 为 unavailable，外网 DNS 解析失败；USB `192.168.55.1` 控制与本地 FastAPI 保持正常。
+- 在断网状态重启 FastAPI 后健康检查通过，证明服务可冷启动。
+- 断网文本任务 completed，wall 16.027259 秒；结果：`evaluation/jetson_offline_text_result.json`。
+- 断网 WAV 任务 completed，wall 17.237346 秒，Whisper wall 1.521830 秒、RTF 0.352000；结果：`evaluation/jetson_offline_audio_result.json`。
+- 断网蓝牙实时问答获得真实人声，正确识别“用一句话说明什么是机器学习”，回答“机器学习是让计算机通过数据学习规律并做出预测或决策。”整轮 wall 13.113806 秒，Whisper RTF 0.458667，Qwen 2.056769 秒，TTS RTF 1.133849；用户确认蓝牙耳机实际听到。
+- 最终实时程序正常关闭，处理/播放错误均为 0。另一个 0.418 秒环境噪声片段被误切分并返回空识别，报告状态为 `completed_with_errors`，不影响主回答。
+- 断网实时结构化证据：`evaluation/jetson_offline_realtime_result.json`。
 
 ## 交付包
 
@@ -64,9 +72,7 @@
 - 已读取归档确认实时源码、ONNX 模型、Whisper 环境配置和 `AplayWavPlayer` 均存在。
 - `554fe95` 的 GitHub Actions run `52900874452` 成功。
 
-## 待完成
+## 后续质量改进
 
-1. UM10 真实人声自动断句及完整实时语音问答。
-2. 用户确认实际扬声器听音。
-3. 断网后重复文本、WAV 和实时语音链路。
-4. 将最终结果同步到交付文档、重新打包并核验 CI。
+1. 扩充真实人声测试并降低“机器学习”等术语误识别。
+2. 调整 VAD 阈值或最短语音时长，减少 0.418 秒环境噪声误切分。
