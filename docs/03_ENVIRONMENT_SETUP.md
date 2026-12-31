@@ -78,7 +78,11 @@ bash scripts/init_wsl.sh
 bash deployment/jetson/health_check.sh
 ```
 
-脚本检查 ARM64、L4T/JetPack、CUDA、TensorRT、Python、内存、磁盘和 ALSA/USB 音频设备，不安装软件、不修改系统。当前尚未建立 Jetson 连接，因此以下项目均标记为**需要 Jetson 实机验证**：JetPack R36.4.7、TensorRT 10.3.0、USB 麦克风、扬声器、ARM64 包兼容性和离线推理。
+脚本检查 ARM64、L4T/JetPack、CUDA、TensorRT、Python、内存、磁盘和 ALSA/USB 音频设备，不安装软件、不修改系统。
+
+Jetson 实机检查与完整验收均已完成：设备为 Jetson AGX Orin 64GB，JetPack/L4T R36.4.7、TensorRT 10.3.0、CUDA 12.6；ARM64 离线安装、llama.cpp/whisper.cpp CUDA 原生构建、文本/WAV、UM10 PulseAudio 真实人声、HDMI/蓝牙播放和打断、断网冷启动及实时问答均通过。最终配置使用 `--device pulse` 采集，并以 `EDGEVOICE_APLAY_DEVICE=pulse` 跟随默认蓝牙输出。主证据见 [Jetson 实机验证报告](../evaluation/jetson_report.md)。
+
+最新 Windows/WSL 全量自动化测试均为 **238 passed, 64 subtests passed**。实机仍保留术语误识别与短噪声误切分边界，后续质量工作不等于重新验证已通过的部署链路。
 
 ## 6. 常见问题
 

@@ -2,9 +2,9 @@
 
 ## 1. 范围与当前状态
 
-本阶段新增独立的持续麦克风采集、Silero VAD 自动断句和 PCM16 WAV 保存模块，并在后续集成中接入现有 VoiceAssistant，不修改 Whisper、Qwen、TTS 或 FastAPI 行为。
+本阶段新增独立的持续麦克风采集、Silero VAD 自动断句和 PCM16 WAV 保存模块，并在后续集成中接入现有 VoiceAssistant，不修改 Whisper、Qwen、TTS 或 FastAPI 的公共职责。
 
-实现文件为 `voice/realtime_vad.py`、`voice/realtime_conversation.py` 和 `voice/realtime_chat.py`，无硬件单元测试位于对应 `tests/test_realtime_*.py`。Windows/WSL 自动化测试通过后，仍需在 Jetson 上使用 UM10 执行真实麦克风、扬声器、播放打断和 60 秒持续运行验收；本文不将模拟测试等同于实机结果。
+实现文件为 `voice/realtime_vad.py`、`voice/realtime_conversation.py` 和 `voice/realtime_chat.py`，无硬件单元测试位于对应 `tests/test_realtime_*.py`。Jetson 已完成 UM10 60 秒持续采集、PulseAudio 真实人声、完整实时问答、蓝牙播放与打断验收；断网主回答正确且处理/播放错误为 0。主证据见 [Jetson 实机验证报告](../evaluation/jetson_report.md)。误识别和 0.418 秒短噪声误切分仍保留为质量边界。
 
 ## 2. 实时音频架构
 
@@ -133,7 +133,7 @@ WAV 写入位于 VAD 处理线程。写盘期间采集回调仍可入队；若�
 
 | 参数 | 默认值 | 说明 |
 |---|---:|---|
-| `--device` | `24` | sounddevice 输入设备 ID，也接受设备名称 |
+| `--device` | `24` | sounddevice 输入设备 ID 或名称；Jetson 实机命令显式使用 `pulse`，避免依赖会变化的 ALSA 编号 |
 | `--output-dir` | `logs/realtime` | WAV 输出目录 |
 | `--model` | `models/vad/silero_vad.onnx` | sherpa-onnx Silero 模型 |
 | `--threshold` | `0.5` | 语音概率阈值，越高越严格 |
@@ -153,7 +153,7 @@ WAV 写入位于 VAD 处理线程。写盘期间采集回调仍可入队；若�
 ```bash
 cd ~/EdgeVoice-AI
 source deployment/jetson/env.sh
-python voice/realtime_vad.py --device 24 --output-dir logs/realtime
+python voice/realtime_vad.py --device pulse --output-dir logs/realtime
 ```
 
 程序持续监听，说话停止后自动保存。再次启动时会扫描现有 `segment_NNN.wav`，从下一个编号开始，避免覆盖上次运行结果。
@@ -162,7 +162,7 @@ python voice/realtime_vad.py --device 24 --output-dir logs/realtime
 
 ```bash
 python voice/realtime_vad.py \
-  --device 24 \
+  --device pulse \
   --output-dir logs/realtime \
   --duration 60
 ```
@@ -213,8 +213,8 @@ python -m pytest -q
 当前开发环境最终实测：
 
 - 实时相关专项测试：`41 passed, 17 subtests passed`。
-- Windows 全量测试：`207 passed, 59 subtests passed`。
-- WSL 全量测试：`207 passed, 59 subtests passed`。
+- Windows 全量测试：`238 passed, 64 subtests passed`。
+- WSL 全量测试：`238 passed, 64 subtests passed`。
 - Python 编译检查和 `python voice/realtime_chat.py --help` 通过。
 - 真实 ONNX 模型在 Windows/WSL 的 sherpa-onnx 初始化和 512-sample 音频块处理通过。
 
@@ -234,7 +234,7 @@ python -m pytest tests/test_realtime_vad.py -q
 
 ```bash
 python voice/realtime_vad.py \
-  --device 24 \
+  --device pulse \
   --output-dir logs/realtime \
   --duration 60
 ```
@@ -250,7 +250,7 @@ python voice/realtime_vad.py \
 - `average_cpu_percent`：当前 Python 进程平均 CPU 百分比，100% 约等于一个逻辑核心。
 - `peak_rss_bytes`：当前 Python 进程采样到的峰值常驻内存。
 
-验收时检查 WAV 数量、编号、内容、格式、丢块警告、重复片段、队列积压、CPU 和 RSS。真实麦克风结果和 60 秒统计必须记录 Jetson 的实际终端输出；当前开发环境没有执行这些硬件测试。
+验收时检查 WAV 数量、编号、内容、格式、丢块警告、重复片段、队列积压、CPU 和 RSS。Jetson 已实际完成 60 秒采集：处理 59.968 秒音频、无丢块，VAD processing 1.564 秒、峰值 RSS 77.8 MiB；随后通过 PulseAudio 获得真实人声片段并完成完整问答。统计与终端证据汇总在 [Jetson 主报告](../evaluation/jetson_report.md)。
 
 ## 11. 常见问题排查
 
@@ -298,7 +298,7 @@ python voice/realtime_vad.py \
 - Whisper、Qwen、TTS 和播放在独立 worker 中运行，不阻塞音频回调或 VAD 线程。
 - 使用 `segment_id` 关联 WAV、识别文本和回答，关闭操作等待已接受片段并有超时保护。
 - 每轮使用独立打断事件，覆盖生成前、生成中、合成和播放启动阶段；被打断的当前轮只回滚一次。
-- 真实多句话、长静音、20 秒超长语音、Ctrl+C 尾段和物理播放打断仍需 Jetson 验收。
+- 真实多句话、长静音、20 秒超长语音和不同噪声仍可持续扩充样本；基础真实人声、Ctrl+C/超时正常关闭、物理播放与打断已完成 Jetson 验收。
 
 ## 14. 连续语音会话集成
 
@@ -313,8 +313,7 @@ python voice/realtime_vad.py \
 
 ```bash
 python voice/realtime_chat.py \
-  --device 24 \
-  --playback-device <扬声器设备ID> \
+  --device pulse \
   --output-dir logs/realtime \
   --duration 60 \
   --report logs/realtime/conversation-report.json
@@ -322,4 +321,4 @@ python voice/realtime_chat.py \
 
 使用 `--qwen-backend gguf` 可显式选择 Jetson GGUF 后端，`--resume` 恢复会话，`--no-playback` 用于无扬声器测试。`--conversation-queue-size` 默认 4，与 VAD 音频块队列 `--queue-size` 分开配置。
 
-报告记录 VAD 统计、会话丢片、处理/播放错误、逐轮识别与回答及会话路径。`SounddeviceWavPlayer` 读取实际 WAV 采样率并支持停止播放；真实 UM10、扬声器、播放打断和 Jetson 性能仍待实机验证。
+报告记录 VAD 统计、会话丢片、处理/播放错误、逐轮识别与回答及会话路径。Jetson 最终使用 `AplayWavPlayer + pulse` 跟随默认蓝牙输出，真实 UM10、扬声器、播放打断和断网实时问答均已验收；`SounddeviceWavPlayer` 的跨线程停止阻塞问题及选型原因见 [Jetson 主报告](../evaluation/jetson_report.md)。

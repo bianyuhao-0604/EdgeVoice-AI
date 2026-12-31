@@ -136,17 +136,28 @@ curl -X POST http://127.0.0.1:8765/api/tasks/audio \
 
 回答 WAV 通过 `/api/audio/turn-<编号>.wav` 下载或播放。
 
-## 7. 断网验收
+## 7. 断网验收结果
 
-完成安装后断开 Jetson 网络，再执行文本和 WAV 请求，并记录：
+以下项目已在 Jetson 断网状态实际完成，证据见 [Jetson 主验收报告](../evaluation/jetson_report.md)：
 
-- ASR 识别文本与耗时。
-- Qwen 回答与生成耗时。
-- TTS 音频、时长与 RTF。
-- 整轮 wall、模型冷加载和内存占用。
-- USB 麦克风、扬声器、打断和异常恢复。
+- Wi-Fi 关闭且外网 DNS 解析失败，USB 控制与本地 FastAPI 保持正常；服务断网冷启动健康检查通过。
+- 文本与 WAV 任务均 completed，分阶段 ASR/Qwen/TTS 和整轮 wall 已保存为结构化 JSON。
+- UM10 经 PulseAudio 获得真实人声，完整实时问答正确识别主问题、生成回答并经蓝牙耳机实际播出。
+- 播放与打断通过，最终实时程序正常关闭，主回答处理/播放错误均为 0。
+- 一次“极其学习”误识别和一次 0.418 秒环境噪声误切分仍作为质量边界保留。
 
-只有 Jetson 实机日志才能证明 ARM64、CUDA、音频设备和离线链路成功。当前文档与部署包不构成 Jetson 已验证声明。
+复测时可运行：
+
+```bash
+cd ~/EdgeVoice-AI
+source deployment/jetson/env.sh
+python voice/realtime_chat.py \
+  --device pulse \
+  --duration 60 \
+  --report logs/realtime/conversation-report.json
+```
+
+只有新的 Jetson 实机日志才能证明后续修改仍未破坏 ARM64、CUDA、音频设备和离线链路；CI 与 x86_64 结果不能替代实机复测。
 
 ## 8. 常见问题
 

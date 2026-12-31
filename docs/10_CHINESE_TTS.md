@@ -12,7 +12,7 @@
 - `scripts/benchmark_tts.py`：固定案例、性能汇总和可选 Whisper 回读。
 - `scripts/download_tts.py`：固定归档、Range 下载、SHA-256 和安全解压。
 
-生成 WAV 为 44.1 kHz、单声道、PCM16，原始文件保存到被 Git 忽略的 `logs/tts/`。模型加载不计入 `wall_seconds`，该指标仅包含 `generate()` 调用。
+生成 WAV 为 44.1 kHz、单声道、PCM16，原始文件保存到被 Git 忽略的 `logs/tts/`。`wall_seconds` 与 `generation_seconds` 只包含 `generate()` 调用；模型初始化和 WAV 写入分别记录在 `model_init_seconds`、`wav_write_seconds`。后端与实时 CLI 复用 `CachedTTS`，同一进程只在首轮初始化运行时，后续热轮初始化时间为 0。Jetson `env.sh` 默认设置 `EDGEVOICE_TTS_THREADS=8`。
 
 ## 2. 固定资产
 
@@ -51,7 +51,7 @@ WSL 使用项目 uv：
 
 可选参数：`--threads 2`、`--speaker-id 0`、`--speed 1.0`。默认 `provider=cpu`，没有声称 sherpa-onnx CUDA 已验证。空白文本、缺失资产、非法线程/速度和空样本会明确失败。
 
-## 4. 真实 CLI 验证
+## 4. 早期 Windows/WSL CLI 验证
 
 同一文本分别在 Windows/WSL 合成，均得到 116,736 样本、2.647075 秒、44.1 kHz 单声道 PCM16：
 
@@ -62,7 +62,7 @@ WSL 使用项目 uv：
 
 不同合成运行的输出样本数和时长可能变化，后续基准使用其自身运行结果，不将首次 CLI 指标混写到基准案例。
 
-## 5. 固定案例与性能
+## 5. 早期 Windows 固定案例与性能
 
 运行：
 
@@ -97,9 +97,22 @@ Whisper 要求 16 kHz，基准通过 NumPy 线性插值另存 16 kHz 回读副�
 
 完整结果见 `evaluation/tts_results.json`，分析报告见 `evaluation/tts_report.md`。
 
-## 7. 当前边界与后续
+## 7. Jetson 30 轮真实运行与最终验收
 
-- Windows/WSL 的真实文件合成已验证；Jetson ARM64 尚未安装、运行或测性能。
-- 当前是单条离线文本到 WAV，不包含扬声器播放、打断、连续队列或完整语音问答。
-- 中英文术语合成需要进一步评估文本规范化、字母/音素提示或其他模型，不能只依据 RTF 选型。
-- 后续需要真实人声噪声 ASR、TTS 主观听音、Jetson 部署和 ASR → Qwen → TTS 整链路验证。
+在 Jetson ARM64 上使用同一固定中文文本，分别对 2、4、8 线程各运行 10 轮；每组首轮包含约 4 秒模型初始化，热轮统计排除首轮，仅比较后 9 轮 `generation_seconds` 与 RTF。完整逐轮数据见 [Jetson TTS 结构化结果](../evaluation/jetson_tts_runtime_results.json)。
+
+| 线程数 | 热轮数 | 平均生成 wall | 平均 RTF |
+|---|---:|---:|---:|
+| 2 | 9 | 约 4.9791 秒 | 约 1.1256 |
+| 8 | 9 | 约 **1.3985 秒** | 约 **0.3162** |
+
+各组热轮进程 RSS 约为 500 MiB。结果支持 Jetson 默认使用 8 线程，但只代表该固定文本、模型和运行条件，不外推为所有文本的延迟保证。`CachedTTS` 消除的是重复模型初始化，不会把首轮冷启动伪装成热生成。
+
+Jetson 完整链路已实际生成中文 WAV，并通过 HDMI 与蓝牙耳机听音；`AplayWavPlayer` 播放 1 秒后停止返回成功且无残留进程。断网文本、WAV 和实时问答均通过，主证据为 [Jetson 实机验证报告](../evaluation/jetson_report.md)。
+
+## 8. 当前质量边界与后续
+
+- Windows/WSL 文件合成、Jetson ARM64 合成、连续问答、物理播放与打断均已有真实证据。
+- 中英文混合术语回读 CER 0.750000 的限制仍有效，需要继续评估文本规范化、字母/音素提示或其他模型；不能由较低 RTF 推断发音质量。
+- 回读 CER 同时受 TTS、重采样和 ASR 影响，不能直接归因于单一模块；当前没有系统性的主观自然度评审。
+- 最新 Windows/WSL 全量测试均为 **238 passed, 64 subtests passed**。

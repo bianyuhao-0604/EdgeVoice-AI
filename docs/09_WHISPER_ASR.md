@@ -102,15 +102,15 @@ Windows 默认 GPU 时去掉 `--cpu`，并将可执行文件路径改为 `.tools
 - 汇总 CER 是各案例 CER 的宏平均，汇总 RTF 是总 wall 秒数除以总音频秒数。
 - 每个进程原始 stdout/stderr 保存在被 Git 忽略的 `logs/asr/cpu/` 或 `logs/asr/gpu/`。
 
-## 5. 测试音频与硬件边界
+## 5. 早期 Windows 测试音频与硬件边界
 
-本次三条语音由本机 Microsoft Huihui Desktop（zh-CN）生成，参考文本固定；另有一条 2 秒数字静音。WAV 均验证为 16 kHz 单声道 PCM16，原始音频和清单保存在被 Git 忽略的 `logs/asr/`。Microsoft 系统语音只用于生成 ASR 测试输入，不是本项目第八阶段 TTS 成果。
+本节保留第七阶段 Windows 开发记录，不代表最终 Jetson 输入链路。三条语音由本机 Microsoft Huihui Desktop（zh-CN）生成，参考文本固定；另有一条 2 秒数字静音。WAV 均验证为 16 kHz 单声道 PCM16，原始音频和清单保存在被 Git 忽略的 `logs/asr/`。Microsoft 系统语音只用于生成 ASR 测试输入，不是本项目 TTS 成果。
 
-早期 Realtek 默认输入的两次 sounddevice 录音未捕获有效语音，第二次最大采样绝对值仅为 6（16-bit 满幅 32767）。接入 UM10 后，Windows 能识别并设为默认输入，但 sounddevice 直采电平仍偏低且 VAD 返回空文本，直采配置仍需调整。
+早期 Realtek 默认输入的两次 sounddevice 录音未捕获有效语音，第二次最大采样绝对值仅为 6（16-bit 满幅 32767）。接入 UM10 后，Windows 能识别并设为默认输入，但当时 sounddevice 直采电平偏低且 VAD 返回空文本。
 
 随后使用 Windows 手动录制 UM10 真实人声 `logs/asr/um10-test.wav`，文件为 10 秒、16 kHz 单声道 PCM16，最大采样绝对值 27694、RMS 2806.792697。Small + CUDA + Silero VAD 实际识别成功，wall 为 1.448562 秒、RTF 0.144856，输出为“你好,这是一段麦克风测试请用Pattern解释什么是LOWROW清空当前对话”。主要内容与“清空当前对话”正确，Python/LoRA 分别误为 Pattern/LOWROW。结构化证据为 `evaluation/whisper_um10_result.json`，原始音频不进入 Git。
 
-这证明 UM10 手动录音到 ASR 的链路可用，但不等于 sounddevice 直采问题已解决。模型对比使用上述系统语音 WAV，真实人声目前只有一条 UM10 样本，仍不能覆盖不同说话人、口音和噪声。
+这些结果只证明早期 Windows 手动录音到 ASR 的链路可用。最终 Jetson 已改用 PulseAudio 完成 UM10 持续直采、真实人声识别和完整实时问答，见第 8 节；样本量仍不足以覆盖不同说话人、口音和噪声。
 
 ## 6. CPU 模型对比
 
@@ -152,10 +152,17 @@ Windows CUDA 12.4 x64 包已通过官方 SHA-256 校验并解压，实际 `whisp
 
 实际后端核验使用 `nvidia-smi --query-compute-apps=pid,process_name,used_memory --format=csv,noheader`，在连续识别期间捕获到 `.tools/whisper-bin/whisper-b5907-cuda/whisper-cli.exe`。当前 Windows 权限下显存列为 `[N/A]`，因此不记录未测得的显存数值。监控证据位于被 Git 忽略的 `logs/asr/cuda-nvidia-smi.log`，逐进程输出位于 `logs/asr/gpu/`。
 
-三种运行环境的识别 CER 完全一致，Small 继续作为默认模型；Windows CPU 与 CUDA 的 Small 总 RTF 均小于 1。UM10 手动真实人声也已识别成功，但 sounddevice 直采仍需调整。
+三种运行环境的识别 CER 完全一致，Small 继续作为默认模型；Windows CPU 与 CUDA 的 Small 总 RTF 均小于 1。上述数值是早期固定 WAV 基准，最终 Jetson 真实人声结果单独记录。
 
-## 8. Jetson 与后续边界
+## 8. Jetson 实机结果与当前边界
 
-`deployment/jetson/build_whisper_cpp.sh` 固定同一 commit，要求 ARM64 并启用 `GGML_CUDA=ON`。脚本仅完成本地语法检查，尚未在 Jetson 执行，不能声明 Jetson ASR、CUDA 或性能已验证。
+`deployment/jetson/build_whisper_cpp.sh` 固定同一 commit，要求 ARM64 并启用 `GGML_CUDA=ON`。脚本已在 Jetson 执行，whisper.cpp ARM64 CUDA 原生构建通过；FastAPI WAV、UM10 PulseAudio 真实人声和断网实时问答均调用原生 `whisper-cli` 完成识别。
 
-后续需要调整 sounddevice 直采配置、补充更多真实人声与噪声样本、评估连续端点控制，并在第八阶段 TTS 和后续应用阶段接入完整语音链路。
+- 60 秒 UM10 持续采集无丢块；20 秒 PulseAudio 测试获得 2.434 秒真实人声片段，Jetson Whisper wall 1.491906 秒、RTF 0.612944，见 `evaluation/jetson_um10_asr_result.json`。
+- 断网实时主回答正确识别“用一句话说明什么是机器学习”，Whisper RTF 0.458667；完整链路和蓝牙听音通过，见 `evaluation/jetson_offline_realtime_result.json`。
+- 生产识别路径使用 `subprocess.Popen` 轮询中断事件；中断时 terminate/wait，必要时 kill，超时进程也会回收。Whisper 进程日志与 `nvidia-smi` 进程证据用于区分真实后端和 Mock 测试。
+- 一次完整实时问答将“机器学习”误识别为“极其学习”并导致偏题；另一次 0.418 秒环境噪声被误切分并返回空识别。两项证据均保留，不能用成功主回答覆盖。
+- 当前最终输入使用 `--device pulse`，避免依赖会变化的 ALSA 数字设备 ID；播放由 `env.sh` 的 `pulse` 输出跟随蓝牙设备。
+- 后续质量工作包括更多说话人、术语、口音和噪声样本，以及短语音端点参数优化。最新 Windows/WSL 全量测试均为 **238 passed, 64 subtests passed**。
+
+完整实机证据与阶段延迟见 [Jetson 主验收报告](../evaluation/jetson_report.md)。

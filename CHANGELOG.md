@@ -53,6 +53,21 @@
 - 增加实时 ASR → Qwen → TTS CLI、WAV 播放、语音开始打断、会话保存和 JSON 报告。
 - 增加关闭超时、关闭期间提交、GGUF 中断异常、播放启动竞态和会话回滚回归测试。
 - 离线打包纳入 ONNX VAD 模型，并检查必要运行时源码已提交且与 HEAD 一致。
+- 增加 TaskManager 排队任务独立取消、关闭时 queued/running 终态管理和执行器关闭回归。
+- 增加 Whisper 生产路径可中断 `Popen` 轮询、terminate/wait/kill 回收和各调用入口中断事件传播。
+- 增加 `CachedTTS` 运行时复用、冷初始化/生成/WAV 写入分段计时，以及 Jetson 默认 8 线程配置。
+- 增加 GGUF llama.cpp 性能日志 token/速率解析；无法采集的 load time、TTFT 和显存保持 `null`。
+- 增加 Jetson GGUF 单次真实任务指标和 TTS 2/4/8 线程各 10 轮结构化结果。
+- 增加面试展示页，集中提供项目介绍、双语简历条目、技术问答、诚实限制和待实际录制的演示脚本。
+- README 顶部增加实机成果、核心指标、最短 Jetson PulseAudio 路径和证据入口，并同步最终文档口径。
+
+### Fixed
+
+- 修复排队任务取消误影响运行任务、关闭竞态和关闭期间提交问题。
+- 修复外部 Whisper 中断未传播及子进程不能及时回收的问题。
+- 修复多轮 TTS 重复初始化，避免把模型冷启动混入热生成指标。
+- 修复 GGUF 日志字段变化导致的零值/虚假指标，缺失数据不再以 0 冒充实测。
+- 清理 README、阶段文档、开发报告和交接文档中已被 Jetson 实机结果推翻的旧状态，并明确历史阶段记录。
 
 ### Verified
 
@@ -82,12 +97,16 @@
 - 真实 PyQt 文本/WAV 联调通过，最终窗口显示两轮中文回答，播放按钮已启用，截图已保存。
 - Jetson 离线压缩包为 1,832,326,190 字节（约 1.83GB），低于预设的 3GB 传输上限，未生成分卷，SHA-256 与关键内容校验通过。
 - 安装包根路径回归测试先复现失败再修复；必要源码未提交或不同于 HEAD 时打包会明确拒绝。
-- 实时相关 41 项测试及 17 个子测试通过；Windows/WSL 全量均为 207 项测试及 59 个子测试通过。
+- 实时相关测试及 Windows/WSL 全量测试持续通过；最新双环境全量结果均为 **238 passed, 64 subtests passed**。
 - 真实 Silero ONNX 在 Windows/WSL 初始化和音频块处理通过；模拟 VAD 到连续会话、播放、打断、关闭和错误报告的端到端测试通过。
 - `f308498` 已推送，GitHub Actions run `52730482471` 成功；独立代码复审 Spec/Quality 均通过。
 - 最终离线包为 1,833,870,970 字节，SHA-256 为 `39eb0b3e33088fae52d6fb1a6f3c84d88981c7e9c6489dba98ab4118686565ac`；归档哈希和必需实时源码、ONNX 模型、Whisper 环境、蓝牙 `pulse` 输出及正常关闭修复均已核验。
 - Jetson 离线安装、ARM64 CUDA 构建、FastAPI 文本/WAV、HDMI 播放与打断均获得实机成功结果，详见 `evaluation/jetson_report.md`。
 - UM10 PulseAudio 真实人声、完整实时问答、蓝牙耳机听音、断网冷启动文本/WAV 和断网实时问答均通过；保留术语误识别与短噪声误切分证据。
+- TaskManager 排队任务独立取消、关闭终态、Whisper 子进程中断回收和 CachedTTS 单次初始化均有回归测试；最新 Windows/WSL 各 238 项测试及 64 个子测试通过。
+- Jetson TTS 2/4/8 线程各 10 轮实测：8 线程后 9 个热轮平均生成约 1.3985 秒、RTF 0.3162，2 线程约 4.9791 秒、RTF 1.1256，RSS 约 500 MiB。
+- Jetson GGUF 单次任务真实解析为 71 prompt tokens、14 generated tokens、60.64 Token/s、生成 2.182957 秒；load time 和 TTFT 未采集并保持 `null`。
+- README 实机成果、核心指标、最短运行路径、面试展示和证据链接已完成文档自审；录屏脚本明确要求后续真实录制，未声明视频已存在。
 
 ### Pending
 

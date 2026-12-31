@@ -112,11 +112,11 @@ Q4_K_M 的 PPL 绝对增加 **0.4570**，相对增加 **3.207333%**。PPL 衡量
 ## 8. 综合结论
 
 - Q4_K_M 文件体积减少 **67.876343%**，显著降低本地部署资产大小。
-- CPU `tg64` 从 14.14 提升至 34.57 t/s，三组中文生成也从 15.6–15.7 提升至 32.7–34.2 Token/s。
+- 在 WSL x86_64 CPU 历史对照中，`tg64` 从 14.14 提升至 34.57 t/s，三组中文生成从 15.6–15.7 提升至 32.7–34.2 Token/s。
 - Q4_K_M PPL 上升 **3.207333%**；三例中文仍相关通顺，但存在共同指令遵循失败和个别技术表述简化。
-- 当前结果支持将 Q4_K_M 作为后续 CPU/边缘部署候选，同时保留 F16 作为对照。Jetson 的最终选型仍需 ARM64 CUDA 实测。
+- Q4_K_M 已作为 Jetson 最终部署后端完成 ARM64 CUDA 实机验收；F16/WSL 数据继续作为量化对照，不与 Jetson 单次任务混为同一基准。
 
-## 9. Jetson 构建准备
+## 9. Jetson ARM64 CUDA 实测
 
 `deployment/jetson/build_llama_cpp.sh` 固定同一 b13642 commit，并要求 ARM64，使用：
 
@@ -125,12 +125,24 @@ cmake -DGGML_CUDA=ON
 cmake --build
 ```
 
-该脚本尚未在 Jetson 上执行，不能将 WSL x86_64 CPU 二进制复制为 Jetson 成果。Jetson CUDA 性能将在部署阶段实测。
+该脚本已在 Jetson 实机执行，llama.cpp ARM64 CUDA 原生构建和 Q4_K_M 完整离线问答均通过。单次文本任务的真实解析结果为：
+
+| 指标 | 结果 |
+|---|---:|
+| Prompt tokens | 71 |
+| Generated tokens | 14 |
+| Generation | 2.182957 秒 |
+| Generation throughput | **60.64 Token/s** |
+| Load time | `null`（未采集） |
+| TTFT | `null`（未采集） |
+
+证据为 [Jetson GGUF 单次任务结果](../evaluation/jetson_gguf_metrics_result.json) 和 [Jetson 主验收报告](../evaluation/jetson_report.md)。60.64 Token/s 只描述这次 14-token 生成，不能替代多样本延迟分布；未采集字段保持 `null`，不用 0 或估算值补齐。
 
 ## 10. 当前边界
 
 - F16 和 Q4_K_M 文件已真实生成并通过 GGUF v3 校验，哈希和大小已保存。
-- 当前性能数据来自 WSL x86_64 CPU，不是 Jetson 或 CUDA 数据。
+- WSL 性能/PPL 与 Jetson 单次生成是不同环境和样本量的结果，分别报告。
 - Q4_K_M 是 GGUF 部署量化，QLoRA NF4 是训练加载方式，两者流程和用途不同。
-- 中文质量审读仅覆盖三组固定提示，不能替代更大规模的指令遵循和事实准确性评估。
-- Jetson 构建脚本已准备但未实机执行，ARM64 兼容性、设备性能和完整语音链路仍待后续验证。
+- 中文质量审读仅覆盖三组固定提示，Jetson 指标也只来自一次任务，不能替代更大规模的指令遵循、事实准确性和延迟评估。
+- Jetson 构建、模型加载和完整离线语音链路已通过；后续工作集中在识别、断句、混合术语质量和更充分性能采样。
+- 最新 Windows/WSL 全量测试均为 **238 passed, 64 subtests passed**。

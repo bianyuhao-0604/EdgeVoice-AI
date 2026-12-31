@@ -4,12 +4,12 @@
 
 ## 1. 新会话首先做什么
 
-1. **Jetson 实机验收已完成。** 离线安装、ARM64 CUDA 构建、FastAPI 文本/WAV、UM10 真实人声、中文 TTS、蓝牙耳机播放与打断、断网冷启动及实时问答均通过，证据见 `evaluation/jetson_report.md`。
-2. 后续工作是识别与断句质量优化：保留一次“机器学习/极其学习”误识别，以及一次 0.418 秒环境噪声误切分。
-3. Windows 可通过专用密钥非交互 SSH 连接 `edison@192.168.55.1`；Jetson 输入使用 PulseAudio UM10，输出使用 `pulse` 跟随蓝牙耳机。
-4. 第六至十一阶段的模型下载、训练、量化、ASR/TTS 基准和后端/前端联调均已完成，不要重复执行；既有结果和限制见下文。
-5. UM10 Windows 手动真实人声已由 Small + CUDA + VAD 成功识别，证据为 `evaluation/whisper_um10_result.json`；物理音频设备和 Jetson 整链路仍需验证。
-6. 实时 VAD 已接入 `VoiceAssistant`，新增 `voice/realtime_chat.py`、有界会话队列、播放打断和异常报告。独立代码审查最终 Spec/Quality 均通过；Windows/WSL 全量各 `207 passed, 59 subtests passed`。真实 ONNX 初始化和音频处理通过，UM10 持续采集无丢块，但真实人声断句尚未获得。
+1. **Jetson 实机验收已完成。** 离线安装、ARM64 CUDA 构建、FastAPI 文本/WAV、UM10 真实人声、中文 TTS、蓝牙耳机播放与打断、断网冷启动及实时问答均通过，主证据为 `evaluation/jetson_report.md`。
+2. 后续工作是识别与断句质量优化：保留一次“机器学习/极其学习”误识别，以及一次 0.418 秒环境噪声误切分；TTS 混合术语回读失真也仍是质量边界。
+3. Windows 可通过专用密钥非交互 SSH 连接 `edison@192.168.55.1`；实时 CLI 先 `source deployment/jetson/env.sh`，输入使用 `--device pulse`，输出由 `EDGEVOICE_APLAY_DEVICE=pulse` 跟随蓝牙耳机，不写死 ALSA 数字 ID。
+4. 模型下载、训练、量化、早期 ASR/TTS 基准和后端/前端联调均已完成，不要无变化重复执行；最终性能证据新增 `evaluation/jetson_gguf_metrics_result.json` 与 `evaluation/jetson_tts_runtime_results.json`。
+5. GGUF 单次任务为 71 prompt/14 generated tokens、60.64 Token/s，load time 为 `null`；TTS 使用 CachedTTS 和默认 8 线程，8 线程热生成均值约 1.3985 秒/RTF 0.3162，2 线程约 4.9791 秒/RTF 1.1256，RSS 约 500 MiB。
+6. TaskManager 已支持 queued 独立取消和关闭终态，Whisper 生产子进程可中断并回收；最新 Windows/WSL 全量各 `238 passed, 64 subtests passed`。面试入口为 `docs/INTERVIEW_PRESENTATION.md`。
 
 ## 2. 项目目标与长期规则
 
@@ -32,6 +32,16 @@
 最近提交：
 
 ```text
+a5ca1e0 docs: record reliability plan and Jetson metrics
+a14db17 fix: parse Jetson llama.cpp performance logs
+5987b97 perf: configure Jetson TTS threads
+d5c3a31 perf: reuse Jetson TTS runtime
+18b114b fix: propagate external whisper interrupts
+7ab41ae fix: interrupt and reap whisper processes
+1c21661 fix: close task interruption race windows
+5e1bf75 fix: isolate queued task cancellation
+15825c4 docs: finalize offline voice assistant delivery
+466ac2d feat: complete offline Bluetooth voice validation
 f308498 feat: add realtime voice conversation pipeline
 59b4882 docs: generalize offline transfer instructions
 1cafa6d docs: record offline package verification
@@ -94,9 +104,11 @@ CI #1 至 #24 均成功；`f308498` 的 Actions run `52730482471`（run #27）�
 
 已通过 Windows 专用密钥非交互 SSH 操作 Jetson，用户为 `edison`，主机名为 `ubuntu`。离线包已安装到 `~/EdgeVoice-AI`，ARM64 依赖、llama.cpp 和 whisper.cpp CUDA 构建、FastAPI 文本/WAV 均已完成。
 
-JetPack R36.4.7、TensorRT 10.3.0、UM10 采集和 HDMI 播放/打断已有实机证据。真实人声断句、主观听音和断网整链路仍待完成，详见 `evaluation/jetson_report.md`。
+JetPack R36.4.7、TensorRT 10.3.0、UM10 PulseAudio 真实人声、HDMI/蓝牙听音、播放打断和断网冷启动/文本/WAV/实时问答均有实机证据。最终实时 CLI 正常关闭，主回答处理/播放错误为 0；误识别与短噪声误切分仍需质量优化。详见 `evaluation/jetson_report.md`。
 
 ## 5. 已完成阶段与关键成果
+
+> 第 5～11 节按阶段保留历史收尾记录，其中的“待验证”“不得宣称”“下一阶段”只表示当时进度。最终实机状态以第 1、4、12～14 节和 `evaluation/jetson_report.md` 为准。
 
 ### 第一阶段：环境与项目初始化
 
@@ -303,7 +315,7 @@ Q4 大小降低 67.876343%，同时 CPU tg64 从 14.14 提升至 34.57 t/s；PPL
 - 已解压至 `/home/edison/edgevoice-bundle`，并确认 `EdgeVoice-AI/deployment/jetson/install_offline.sh` 存在。
 - 原 `.sha256` 文件包含开发机 `/mnt/d/...` 绝对路径，因此本次使用 `echo "<hash>  EdgeVoice-AI-offline.tar.gz" | sha256sum -c -` 在 Jetson 校验；不要直接依赖原文件中的绝对路径。
 
-### 安装失败根因与路径推导
+### 历史安装失败根因与路径推导（已解决）
 
 包解压后的相关结构应为：
 
@@ -328,9 +340,9 @@ BUNDLE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 
 压缩包原始位于 Downloads 与这两次 `cp` 失败无关；安装脚本读取的是 `~/edgevoice-bundle` 中已解压的内容。两次均在开始复制文件时退出，尚未完成依赖安装或编译。
 
-### 最后已知状态与立即接续命令
+### 历史接续命令（仅用于理解排查，已完成）
 
-仓库 `deployment/jetson/install_offline.sh:4` 已修正为 `/../../..` 并通过双环境回归测试。Jetson 解压副本最后被改为 `/../..`；正确的 `/../../..` 修正命令已经提供给用户，但尚无执行结果反馈。下一位助手应先确认 Jetson 副本当前第 4 行，再执行：
+以下命令记录了安装路径修复当时的接续方式，**当前无需再次修改或安装**。仓库与最终离线包均已包含正确的 `/../../..`，实机安装已成功；如需重新部署，直接使用 `docs/14_JETSON_OFFLINE.md` 的最终流程。
 
 ```bash
 cd ~/edgevoice-bundle
@@ -364,12 +376,12 @@ curl -sS http://127.0.0.1:8765/api/health
 
 健康检查预期为 `{"status":"ok"}`，该结果已于 2026-12-31 在 Jetson 实际获得。上文保留安装失败时的历史排查路径；若后续安装再次失败，保留完整日志并从第一条新错误排查。
 
-### 后续源码与交付任务
+### 历史交付任务完成情况
 
-1. 仓库 `BUNDLE_ROOT` 修复和真实包布局回归测试已完成；后续在 Jetson 解压副本验证代码、模型和 `vendor` 源路径均指向包根目录。
-2. 实机安装成功后，继续验证文本任务、WAV 任务、模型加载、ASR/Qwen/TTS、断网运行和物理音频设备，保存真实 Jetson 证据。
-3. 源码修复后重新制作离线包并计算新 SHA-256。当前哈希只对应本次原始压缩包，重打包后不得沿用。
-4. 按项目规则同步 README、开发报告、CHANGELOG 和本交接文档，运行测试、提交推送并核验 CI；实机未通过的项目继续明确标为未验证。
+1. `BUNDLE_ROOT` 修复、真实包布局回归和 Jetson 实机安装均已完成。
+2. 文本/WAV、模型加载、ASR/Qwen/TTS、断网运行和物理音频设备均已验收并保存证据。
+3. 最终离线包已重新制作并计算新 SHA-256；上方早期哈希只用于历史排查，传输必须使用最终哈希。
+4. README、开发报告、CHANGELOG 和交接文档已按最终验收同步；后续只针对新增质量或性能结果更新证据。
 
 ### 2026-12-31 最终离线包
 
@@ -379,13 +391,13 @@ curl -sS http://127.0.0.1:8765/api/health
 - 已实际读取归档确认实时源码、ONNX 模型、Whisper 环境、蓝牙 `pulse` 输出和 30 秒正常关闭修复均存在。
 - 最终哈希取代上文历史哈希，后续传输必须使用最终哈希。
 
-### 2026-12-31 Jetson 实机结果
+### 2026-12-31 Jetson 最终实机结果
 
-- 离线安装和 llama.cpp/whisper.cpp ARM64 CUDA 构建已完成，FastAPI 健康检查通过。
-- 文本和真实 WAV 任务均 completed，结果保存为 `evaluation/jetson_text_result.json` 与 `evaluation/jetson_audio_result.json`。
-- `AplayWavPlayer` 的 HDMI 完整播放和 1 秒打断通过；UM10 初始音量 0% 已调至 50%，持续采集无丢块，但尚未获得真实人声 VAD 片段。
-- 非特权 NetworkManager 断开 Wi-Fi 被授权策略拒绝，断网测试待用户桌面操作。
-- 完整结果、性能指标和限制见 `evaluation/jetson_report.md`。
+- 离线安装和 llama.cpp/whisper.cpp ARM64 CUDA 构建已完成，FastAPI 健康检查、断网冷启动、文本和真实 WAV 任务均通过。
+- `AplayWavPlayer` 的 HDMI 完整播放和 1 秒打断通过；蓝牙耳机 F3 经 `pulse` 实际听音通过。
+- UM10 经 PulseAudio 完成 60 秒无丢块采集、真实人声 VAD/ASR 和完整实时问答；断网主问题识别与回答正确，用户确认蓝牙听音。
+- 一次“极其学习”误识别和一次 0.418 秒短噪声误切分继续保留为质量边界，不能用成功结果覆盖。
+- GGUF 单次任务、TTS 30 轮及完整指标见 `evaluation/jetson_gguf_metrics_result.json`、`evaluation/jetson_tts_runtime_results.json` 和 `evaluation/jetson_report.md`。
 
 ## 13. 常用命令
 
@@ -396,7 +408,7 @@ curl -sS http://127.0.0.1:8765/api/health
 wsl.exe -d Ubuntu -- bash -lc 'cd /mnt/d/Qwen-Voice-Assistant && .venv-wsl/bin/python -m pytest -q'
 ```
 
-当前测试规模：207 项 + 59 个子测试，包含实时 VAD、连续会话、播放打断、异常回滚和 Jetson 离线包路径/打包回归。Windows/WSL 最终完整测试均已通过；CI 不需要模型、音频设备或 CUDA。
+当前测试规模：238 项 + 64 个子测试，包含实时 VAD、连续会话、播放打断、异常回滚、任务生命周期、Whisper 进程回收、CachedTTS、GGUF 指标解析和 Jetson 离线包回归。Windows/WSL 最新完整测试均通过；CI 不需要模型、音频设备或 CUDA。
 
 GGUF 准备与转换：
 

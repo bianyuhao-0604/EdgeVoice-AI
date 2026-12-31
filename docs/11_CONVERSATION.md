@@ -17,7 +17,7 @@
 - `voice/voice_chat.py`：一次加载 Qwen，顺序处理多个音频，保存会话和结构化结果。
 - `VoiceTurnResult`：保存识别、回答、TTS、错误阶段和整轮 wall 秒数。
 
-当前后端使用已验证的 `models/merged/` HF BF16 模型。GGUF 继续作为后续部署后端，本阶段没有重复实现推理引擎或重跑模型基准。
+第九阶段使用已验证的 `models/merged/` HF BF16 模型，以下双轮数据保留为该阶段的 WSL 历史结果。最终 Jetson 部署通过 `EDGEVOICE_QWEN_BACKEND=gguf` 使用 Q4_K_M；`VoiceAssistant` 的会话与异常语义由两种后端复用。
 
 ## 2. 会话规则与异常处理
 
@@ -28,7 +28,7 @@
 - `clear()` 清空历史和状态；活动轮次中禁止清空或保存，避免并发破坏。
 - 每轮保存识别文本、Qwen 指标、TTS 指标和整轮 wall；Qwen 冷加载时间单独记录。
 
-单元测试覆盖两轮历史、空识别、生成中断、生成异常、TTS 异常、清空和 JSON 序列化。中断测试使用 Fake 生成器，不宣称真实硬件打断已经验证。
+单元测试覆盖两轮历史、空识别、生成中断、生成异常、TTS 异常、清空和 JSON 序列化。早期中断测试使用 Fake 生成器；最终 Jetson 已另行完成真实生成/播放打断验收，两类证据不混用。
 
 ## 3. 运行方式
 
@@ -44,7 +44,7 @@
 
 可选 `--resume` 恢复会话；`--model-path` 默认 `models/merged/`，`--whisper-cpu` 用于避免 ASR 与 Qwen 同时占用 GPU。输出 WAV、会话和 whisper 日志位于被 Git 忽略的 `logs/assistant/`。
 
-## 4. 真实双轮结果
+## 4. 早期 WSL 真实双轮结果
 
 WSL、RTX 4060、Merged BF16 Qwen、Whisper CPU Small、Melo CPU。Qwen 冷加载为 197.251649 秒，不计入单轮 wall。
 
@@ -62,18 +62,20 @@ WSL、RTX 4060、Merged BF16 Qwen、Whisper CPU Small、Melo CPU。Qwen 冷加�
 
 两轮输出均为非静音 44.1 kHz 单声道 PCM16。完整结果见 `evaluation/voice_assistant_results.json`。
 
-## 5. ASR 失败证据与质量边界
+## 5. ASR 失败证据与最终实机验收
 
 首次使用“过拟合”问题验证时，Whisper 将“请用一句话说明什么是过拟合。”误识别为“请用一句话说明什么事过你和。”，Qwen 因此给出偏题回答。该次原始结果保留在 `evaluation/voice_assistant_asr_failure.json`，没有用第二次成功结果覆盖或删除。
+
+最终 Jetson 已使用 GGUF Q4_K_M 完成完全离线文本、WAV、UM10 真实人声、实时连续问答、HDMI/蓝牙播放与打断。断网实时主问题正确识别并回答，整轮 13.113806 秒；另一次实时测试将“机器学习”误识别为“极其学习”，以及一次 0.418 秒环境噪声误切分，均保留在 [Jetson 主验收报告](../evaluation/jetson_report.md)。
 
 因此：
 
 - `status: completed/passed` 表示编排、状态流转和文件生成完成，不保证每次 ASR 语义正确。
-- 当前真实多轮语义验收使用上述机器学习连续问题，只有这一组成功案例。
-- 真实麦克风直采、不同说话人/噪声、硬件打断、扬声器播放和连续队列仍需后续验证。
-- TTS 混合术语质量限制继续适用于 Qwen 回答，不能由 WAV 生成推断发音自然度。
-- Jetson 尚未运行完整链路。
+- 早期 WSL 双轮“机器学习/实际应用”和最终 Jetson 断网实时问答是不同后端、不同硬件的证据，分别解读。
+- 真实麦克风、硬件播放和打断已验收；更多说话人、口音、术语和噪声覆盖仍需扩展。
+- TTS 混合术语质量限制继续适用于 Qwen 回答，不能由 WAV 生成或成功播放推断发音自然度。
+- 最新 Windows/WSL 全量测试均为 **238 passed, 64 subtests passed**。
 
-## 6. 下一阶段
+## 6. 后续质量工作
 
-第十阶段 FastAPI 将复用 `VoiceAssistant` 和 Conversation Manager，提供文本/语音请求、状态事件、会话清空、中断和结果查询，避免在 Web 层复制会话规则。
+功能链路已进入质量优化阶段：扩充真实人声与噪声集、降低术语误识别、调整短语音端点参数，并继续保留失败样本。FastAPI 任务取消/关闭、Whisper 子进程中断回收和 TTS 运行时复用已纳入当前实现；公网认证、多用户隔离与生产部署不属于本次实机验收范围。

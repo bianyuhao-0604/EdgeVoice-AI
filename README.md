@@ -5,20 +5,45 @@
 
 **GitHub:** https://github.com/bianyuhao-0604/EdgeVoice-AI
 
-EdgeVoice-AI 是面向 NVIDIA Jetson AGX Orin 64GB 的本地中文语音助手项目。目标链路为 USB 麦克风 → VAD → Whisper → Qwen3-1.7B → 中文 TTS → 扬声器，并包含 LoRA/QLoRA 微调、GGUF 量化、FastAPI、PyQt6 和性能评估。
+EdgeVoice-AI 是面向 NVIDIA Jetson AGX Orin 64GB 的本地中文语音助手项目。完整链路为 USB 麦克风 → VAD → Whisper → Qwen3-1.7B → 中文 TTS → 扬声器，并包含 LoRA/QLoRA 微调、GGUF 量化、FastAPI、PyQt6 和性能评估。
 
-当前 **Jetson 完全离线中文语音助手已完成实机验收**：离线安装、ARM64 CUDA 构建、FastAPI 文本/WAV、UM10 真实人声、Qwen、中文 TTS、蓝牙耳机播放与打断均通过。断网冷启动、文本、WAV 和实时蓝牙问答均成功；保留术语误识别与环境噪声误切分的质量边界。完整证据见 `evaluation/jetson_report.md`。
+## 实机成果
+
+**Jetson 完全离线中文语音助手已完成实机验收**：离线安装、ARM64 CUDA 构建、FastAPI 文本/WAV、UM10 真实人声、蓝牙耳机播放与打断均通过；断网冷启动和实时问答成功。主证据为 [Jetson 实机验证报告](evaluation/jetson_report.md)。
+
+| 核心指标 | 真实结果 | 证据 |
+|---|---|---|
+| 断网实时问答 | UM10 人声 → ASR → Qwen → TTS → 蓝牙播放，整轮 13.113806 秒 | [结构化结果](evaluation/jetson_offline_realtime_result.json) |
+| Jetson GGUF 单次任务 | 71 prompt / 14 generated tokens，**60.64 Token/s**；加载时间未采集，保留 `null` | [GGUF 结果](evaluation/jetson_gguf_metrics_result.json) |
+| Jetson TTS 热生成 | 8 线程均值约 **1.3985 秒 / RTF 0.3162**；2 线程约 4.9791 秒 / RTF 1.1256；RSS 约 500 MiB | [30 轮结果](evaluation/jetson_tts_runtime_results.json) |
+| 自动化测试 | 最新 Windows/WSL 各 **238 passed, 64 subtests passed** | [开发报告](docs/PROJECT_DEVELOPMENT_REPORT.md#7-测试与验证证据) |
+
+误识别与短噪声边界仍保留：一次“机器学习”被识别为“极其学习”，一次 0.418 秒环境噪声被误切分。功能验收通过不代表所有语音场景均已达到生产质量。
+
+### 最短 Jetson 运行路径
+
+完成[离线安装](docs/14_JETSON_OFFLINE.md#5-解压与安装)后，在 Jetson 项目目录执行：
+
+```bash
+cd ~/EdgeVoice-AI
+source deployment/jetson/env.sh
+python voice/realtime_chat.py \
+  --device pulse \
+  --duration 60 \
+  --report logs/realtime/conversation-report.json
+```
+
+`env.sh` 已选择 GGUF、Whisper CUDA、8 线程 TTS 和 `aplay`；输入 `--device pulse` 使用 PulseAudio 中的 UM10，输出由 `EDGEVOICE_APLAY_DEVICE=pulse` 跟随 PulseAudio 默认蓝牙设备，无需写死设备编号。
+
+**面试与证据入口：**[面试展示指南](docs/INTERVIEW_PRESENTATION.md) · [Jetson 主报告](evaluation/jetson_report.md) · [离线部署](docs/14_JETSON_OFFLINE.md) · [变更记录](CHANGELOG.md)
 
 ## 当前实测环境
 
-- Windows 11，Python 3.11.6，Git 2.54.0。
-- RTX 4060 Laptop GPU 8 GB，驱动 566.24；全局 PyTorch 为 CPU 版，项目不会修改它。
-- WSL2 Ubuntu 26.04.1，可访问 RTX 4060 和 `/mnt/d/Qwen-Voice-Assistant`。
-- WSL 系统 Python 3.14.4 无 pip/PyTorch；项目隔离环境已安装 Python 3.11.12 和 PyTorch `2.7.1+cu126`。
-- WSL CUDA 实测通过：RTX 4060、compute capability 8.9，FP16 矩阵乘法及归约结果 8.0。
-- 已通过 Jetson 本地终端开始实机操作；Windows USB Device Mode 直连尚未建立，JetPack、TensorRT 和音频设备仍需逐项验证。
+- Windows 11 / WSL2 Ubuntu，项目隔离 Python 3.11；RTX 4060 Laptop GPU 8 GB，WSL PyTorch `2.7.1+cu126`，FP16 CUDA 运算通过。
+- Jetson AGX Orin 64GB，JetPack/L4T R36.4.7、TensorRT 10.3.0、CUDA 12.6；llama.cpp 与 whisper.cpp 已完成 ARM64 CUDA 原生构建。
+- UM10 使用 PulseAudio 输入，HDMI 与蓝牙耳机均已实际听音；播放与打断使用 `AplayWavPlayer`。
 
-详细状态和操作见 [环境文档](docs/03_ENVIRONMENT_SETUP.md)。十五阶段进度、验收对照和后续计划见 [项目开发报告书](docs/PROJECT_DEVELOPMENT_REPORT.md)。
+详细状态和操作见 [环境文档](docs/03_ENVIRONMENT_SETUP.md)。阶段记录、验收对照和后续计划见 [项目开发报告书](docs/PROJECT_DEVELOPMENT_REPORT.md)。
 
 ## Qwen3-1.7B 基础模型
 
@@ -90,35 +115,33 @@ export HF_HUB_DISABLE_XET=1
 
 - 固定 llama.cpp b13642（`b580dc116e822c85138c7dfcfc396ec60645cb23`），从完整 BF16 Merged Model 生成 GGUF v3 F16 和 Q4_K_M。
 - Q4_K_M 大小为 1,107,414,592 字节，相比 F16 减少 **67.876343%**；两个文件的大小和 SHA-256 均已记录。
-- WSL x86_64 CPU 8 threads 下，Q4 `tg64` 为 **34.57 ± 0.67 t/s**，F16 为 14.14 ± 2.84 t/s；三组中文生成约 32.7–34.2 Token/s。
-- 同一 163 条独立测试回答上，Q4 PPL 为 14.7056，F16 为 14.2486，增幅 **3.207333%**。
-- 中文审读同时保留指令数量遵循失败和 YOLO 技术表述简化，未声称三例即可证明全面质量等价。
-- 复现命令、逐条输出审读、性能和困惑度见 [GGUF 量化文档](docs/08_MODEL_QUANTIZATION.md) 与 [结构化结果](evaluation/gguf_quantization_results.json)。当前数据不是 Jetson 或 CUDA 实测。
+- WSL x86_64 CPU 8 threads 的历史对照中，Q4 `tg64` 为 **34.57 ± 0.67 t/s**，F16 为 14.14 ± 2.84 t/s；同一 163 条独立测试回答上，Q4 PPL 相比 F16 增幅 **3.207333%**。
+- Jetson ARM64 CUDA 已实际运行 Q4_K_M：单次任务为 71 prompt tokens、14 generated tokens、**60.64 Token/s**，生成 2.182957 秒；`load_time_seconds` 未采集，保留 `null`。
+- 中文审读保留指令数量遵循失败和 YOLO 技术表述简化；WSL 基准与 Jetson 单次任务分开解读。
+- 复现命令、逐条输出审读、性能和困惑度见 [GGUF 量化文档](docs/08_MODEL_QUANTIZATION.md)、[WSL 结构化结果](evaluation/gguf_quantization_results.json) 与 [Jetson 单次任务结果](evaluation/jetson_gguf_metrics_result.json)。
 
 ## Whisper ASR 与 Silero VAD
 
-- 固定 whisper.cpp b5907 / 1.9.6，支持 16 kHz 单声道 PCM16、Silero VAD、中文离线 JSON 识别和固定时长麦克风采集。
-- 使用同一批中文、中英文混合和静音音频比较多语言 Tiny/Base/Small，保存逐条原文、CER、wall 秒数和 RTF。
-- Small 宏平均 CER 为 **0.183824**，低于 Base 0.387255 和 Tiny 0.475490，因此设为默认模型。
+- 固定 whisper.cpp b5907 / 1.9.6，支持 16 kHz 单声道 PCM16、Silero VAD、中文离线 JSON 识别和可中断子进程。
+- 早期模型对比使用同一批中文、中英文混合和静音音频；Small 宏平均 CER 为 **0.183824**，低于 Base 0.387255 和 Tiny 0.475490，因此设为默认模型。
 - Windows CUDA 的 Small 总 RTF 为 **0.319710**，Windows CPU 为 0.776214，WSL CPU 为 2.633399；CUDA 进程已通过 `nvidia-smi --query-compute-apps` 捕获。
-- 静音样本均未产生文本；YOLO/LoRA 术语错误和繁简差异仍如实保留。
-- 模型对比样本由本机中文系统语音生成；补充的 UM10 Windows 手动真实人声已识别成功，RTF **0.144856**，但 Python/LoRA 术语仍误识别，sounddevice 直采仍需调整。
-- 安装、CLI、指标和完整边界见 [Whisper ASR 文档](docs/09_WHISPER_ASR.md)、[评估报告](evaluation/whisper_asr_report.md) 与 [CUDA 结果](evaluation/whisper_asr_results.json)。
+- Jetson 原生 ARM64 CUDA Whisper 已通过 WAV、UM10 PulseAudio 真实人声和断网实时问答；断网主回答的 Whisper RTF 为 0.458667。
+- 静音样本均未产生文本；术语误识别、繁简差异以及 Jetson 一次“极其学习”偏题和短噪声误切分均如实保留。
+- 安装、CLI、指标和完整边界见 [Whisper ASR 文档](docs/09_WHISPER_ASR.md)、[评估报告](evaluation/whisper_asr_report.md) 与 [Jetson 主报告](evaluation/jetson_report.md)。
 
 ## 中文与中英文混合 TTS
 
-- 使用 sherpa-onnx + `vits-melo-tts-zh_en`，默认 CPU，离线生成 44.1 kHz 单声道 PCM16 WAV。
-- `voice/speak.py` 支持单条文本、语速、speaker、输出 WAV 和 JSON；`scripts/benchmark_tts.py` 保存性能与 Whisper 回读。
-- 三个案例总音频 12.493333 秒、合成 wall 4.114318 秒，RTF **0.329321**。
-- 基础中文回读 CER 0.071429，数字案例 0.153846；混合术语案例 CER **0.750000**，存在明显发音/回读失真，未宣称自然度或术语可用性通过。
-- 模型、生成 WAV 和日志不进入 Git；Jetson、扬声器、连续播放和完整语音问答仍待验证。
-- 详见 [中文 TTS 文档](docs/10_CHINESE_TTS.md)、[评估报告](evaluation/tts_report.md) 和 [结构化结果](evaluation/tts_results.json)。
+- 使用 sherpa-onnx + `vits-melo-tts-zh_en`，默认 CPU，离线生成 44.1 kHz 单声道 PCM16 WAV；`CachedTTS` 复用运行时，避免每轮重复加载模型。
+- 早期 Windows 三案例总音频 12.493333 秒、合成 wall 4.114318 秒，RTF **0.329321**；混合术语回读 CER **0.750000**，质量限制仍有效。
+- Jetson 使用 8 线程默认配置。30 轮真实测试中，8 线程热生成均值约 **1.3985 秒 / RTF 0.3162**，2 线程约 **4.9791 秒 / RTF 1.1256**，RSS 约 500 MiB。
+- Jetson HDMI、蓝牙耳机完整播放和 1 秒打断均已实机通过；不断言混合术语发音或主观自然度已全面达标。
+- 详见 [中文 TTS 文档](docs/10_CHINESE_TTS.md)、[早期评估报告](evaluation/tts_report.md)、[Jetson 30 轮结果](evaluation/jetson_tts_runtime_results.json) 与 [播放验收](evaluation/jetson_report.md#音频播放与打断)。
 
 ## 多轮语音对话管理
 
-- `VoiceAssistant` 统一 ASR、Conversation Manager、Merged Qwen 和 Melo TTS，记录整轮 wall、识别、回答、合成和错误阶段。
+- `VoiceAssistant` 统一 ASR、Conversation Manager、Qwen（WSL Merged BF16 / Jetson GGUF）和 Melo TTS，记录整轮 wall、识别、回答、合成和错误阶段。
 - 空识别不进入历史；生成中断/失败移除待回答轮次；TTS 失败保留文字回答；支持会话清空、保存和恢复。
-- 真实连续问题“机器学习”→“实际应用”正确承接，两个回答均生成非静音 44.1 kHz PCM16。
+- 早期 WSL 连续问题“机器学习”→“实际应用”正确承接，两个回答均生成非静音 44.1 kHz PCM16。
 - 两轮整轮 wall 分别为 18.021430 和 20.191846 秒，Qwen 冷加载 197.251649 秒单独记录。
 - 一次“过拟合”ASR 误识别导致偏题的原始结果也公开，未用成功案例覆盖。
 - 详见 [多轮对话文档](docs/11_CONVERSATION.md)、[评估报告](evaluation/voice_assistant_report.md)、[成功结果](evaluation/voice_assistant_results.json) 和 [ASR 失败证据](evaluation/voice_assistant_asr_failure.json)。
@@ -128,35 +151,34 @@ export HF_HUB_DISABLE_XET=1
 - `voice/realtime_vad.py` 提供持续麦克风采集、Silero VAD 自动断句和 PCM16 WAV 保存。
 - `voice/realtime_conversation.py` 通过独立有界队列顺序调用 `VoiceAssistant`，使用 `segment_id` 关联每轮结果，明确记录丢片和处理错误。
 - 新语音开始可打断生成和播放；关闭、异常回滚和播放启动竞态均有回归测试。
-- ONNX VAD 模型大小为 1,807,522 字节，SHA-256 为 `a35ebf52fd3ce5f1469b2a36158dba761bc47b973ea3382b3186ca15b1f5af28`，已在 Windows/WSL 真实初始化并处理音频块。
-- Windows/WSL 全量测试均为 **207 passed, 59 subtests passed**；真实 UM10、扬声器和 Jetson 60 秒连续对话尚未验证。
+- Jetson 60 秒 UM10 持续采集无丢块；真实人声、完整实时问答、蓝牙播放与打断均已验收。最终断网问答整轮 13.113806 秒，主回答正确，处理/播放错误为 0。
+- 最新 Windows/WSL 全量测试均为 **238 passed, 64 subtests passed**。误识别与 0.418 秒短噪声误切分仍作为质量边界保留。
 
 ```bash
+cd ~/EdgeVoice-AI
+source deployment/jetson/env.sh
 python voice/realtime_chat.py \
-  --device 24 \
-  --playback-device <扬声器设备ID> \
+  --device pulse \
   --duration 60 \
   --report logs/realtime/conversation-report.json
 ```
 
-详见[实时 VAD 与连续会话文档](docs/STAGE2_REALTIME_VAD.md)。
+`source` 后的播放配置为 `aplay + pulse`，自动跟随 PulseAudio 默认蓝牙输出。详见[实时 VAD 与连续会话文档](docs/STAGE2_REALTIME_VAD.md)和 [Jetson 断网实时结果](evaluation/jetson_offline_realtime_result.json)。
 
 ## FastAPI 后端
 
 - 提供健康检查、文本/WAV 后台任务、任务轮询、中断、会话查询/清空/保存和轮次音频下载。
-- 单线程 TaskManager 串行处理共享会话，Qwen 首次任务时加载，后续请求复用。
-- 真实文本“机器学习”与 WAV“实际应用”连续请求均成功，第二轮正确承接并生成 WAV。
-- `/api/audio/turn-002.wav` 实测返回 `200 audio/wav` 和有效 RIFF 文件。
-- 当前监听 `127.0.0.1`，未声明公网认证、多用户隔离或 Jetson 生产部署。
-- 详见 [FastAPI 文档](docs/12_FASTAPI.md)、[验证报告](evaluation/backend_report.md) 和 [HTTP 结果](evaluation/backend_results.json)。
+- 单线程 TaskManager 串行处理共享会话，Qwen 首次任务时加载，后续请求复用；排队任务可独立取消，关闭时取消 queued、中断 running 并等待终态。
+- Jetson 完全离线的文本/WAV 请求、断网冷启动和音频下载均成功；详细延迟以主报告为准。
+- 当前监听 `127.0.0.1`，未声明公网认证、多用户隔离或生产部署。
+- 详见 [FastAPI 文档](docs/12_FASTAPI.md)、[验证报告](evaluation/backend_report.md) 和 [Jetson 主报告](evaluation/jetson_report.md)。
 
 ## PyQt6 前端
 
 - 提供 API 地址、文本输入、WAV 选择、任务状态、历史、中断、清空和播放按钮。
 - API 请求与轮询在 QThread 中执行，模型留在 FastAPI 服务端，避免阻塞 UI。
 - 真实联调显示“机器学习/实际应用”两轮回答，状态 `completed`，播放按钮已启用。
-- 增加直连代理配置、健康检查、启动重试和应用字体；最终可读截图已公开。
-- 最终联调在 WSL Qt offscreen 后端完成，实际扬声器和 Jetson UI 尚未验证。
+- 最终 UI 联调在 WSL Qt offscreen 后端完成；Jetson 实机验收使用 FastAPI 与实时 CLI，不声称 Jetson 桌面 UI 已验收。
 - 详见 [PyQt6 文档](docs/13_PYQT6_FRONTEND.md) 与 [验证报告](evaluation/frontend_report.md)。
 
 ![PyQt6 双轮语音助手界面](evaluation/frontend.png)
@@ -164,10 +186,9 @@ python voice/realtime_chat.py \
 ## Jetson 离线部署
 
 - 使用 `EDGEVOICE_QWEN_BACKEND=gguf` 复用 FastAPI，llama.cpp 直接读取 Q4_K_M，不需要 PyTorch 或 merged HF。
-- 包内包含所需模型、llama.cpp/whisper.cpp 源码、ARM64 CPython、uv 和离线 wheels。
-- `deployment/jetson/install_offline.sh` 在用户目录创建环境并原生构建，不需要 sudo 或网络索引。
-- `deployment/jetson/create_offline_bundle.sh` 生成压缩包与 SHA-256，超过 2.5 GB 才分卷，便于通过外部介质或其他离线方式传输。
-- 安装、合并、启动和断网验收见 [Jetson 离线部署说明](docs/14_JETSON_OFFLINE.md)。Jetson 实机尚未验证。
+- 包内包含所需模型、llama.cpp/whisper.cpp 源码、ARM64 CPython、uv 和离线 wheels；最终包大小 1,833,870,970 字节，SHA-256 已记录。
+- `deployment/jetson/install_offline.sh` 已在 Jetson 完成用户目录离线安装和 ARM64 CUDA 原生构建，不需要 sudo 或网络索引。
+- 断网冷启动、文本/WAV、UM10 真实人声、蓝牙播放和打断均已通过；安装、运行与验收见 [Jetson 离线部署说明](docs/14_JETSON_OFFLINE.md) 和 [主验收报告](evaluation/jetson_report.md)。
 
 ## 开发规范与持续更新
 
