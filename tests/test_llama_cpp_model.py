@@ -149,6 +149,29 @@ class LlamaCppQwenTests(unittest.TestCase):
         self.assertEqual(result.metrics.tokens_per_second, 20.5)
         self.assertIsNone(result.metrics.load_time_seconds)
 
+    def test_generate_command_keeps_perf_logs_and_file_answer(self):
+        processes = []
+
+        def process_factory(command, **kwargs):
+            process = FakeProcess(command)
+            processes.append(process)
+            return process
+
+        qwen = LlamaCppQwen(
+            self.executable,
+            self.model,
+            process_factory=process_factory,
+        )
+
+        result = qwen.generate(self.conversation)
+
+        command = processes[0].command
+        self.assertNotIn("--no-prints", command)
+        self.assertIn("--no-display-prompt", command)
+        self.assertIn("--simple-io", command)
+        self.assertIn("--output", command)
+        self.assertEqual(result.text, "中文回答")
+
     def test_missing_model_is_rejected(self):
         self.model.unlink()
         qwen = LlamaCppQwen(self.executable, self.model)
