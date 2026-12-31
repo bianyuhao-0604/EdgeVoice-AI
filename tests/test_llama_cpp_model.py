@@ -5,7 +5,14 @@ import threading
 import unittest
 
 from inference.conversation import ConversationManager
+from inference import llama_cpp_model
 from inference.llama_cpp_model import LlamaCppQwen, build_conversation_prompt
+
+
+LLAMA_PERF_SAMPLE = """\
+llama_perf_context_print: prompt eval time = 100.00 ms / 10 tokens (10.00 ms per token, 100.00 tokens per second)
+llama_perf_context_print: eval time = 2000.00 ms / 41 runs (48.78 ms per token, 20.50 tokens per second)
+"""
 
 
 class FakeProcess:
@@ -61,6 +68,51 @@ class LlamaCppQwenTests(unittest.TestCase):
         self.assertIn("当前问题", prompt)
         self.assertTrue(prompt.endswith("<|im_start|>assistant\n<think>\n\n\n\n</think>\n\n"))
 
+    def test_parse_llama_perf_reads_token_counts_and_speed(self):
+        metrics = llama_cpp_model.parse_llama_perf(LLAMA_PERF_SAMPLE)
+
+        self.assertEqual(
+            metrics,
+            {
+                "prompt_tokens": 10,
+                "generated_tokens": 41,
+                "tokens_per_second": 20.5,
+            },
+        )
+
+    def test_parse_llama_perf_returns_none_without_stats(self):
+        metrics = llama_cpp_model.parse_llama_perf("")
+
+        self.assertEqual(
+            metrics,
+            {
+                "prompt_tokens": None,
+                "generated_tokens": None,
+                "tokens_per_second": None,
+            },
+        )
+
+    def test_parse_llama_perf_calculates_speed_when_log_omits_it(self):
+        stderr = (
+            "llama_perf_context_print: eval time = 2000.00 ms / 41 runs "
+            "(48.78 ms per token)\n"
+        )
+
+        metrics = llama_cpp_model.parse_llama_perf(stderr)
+
+        self.assertEqual(metrics["generated_tokens"], 41)
+        self.assertAlmostEqual(metrics["tokens_per_second"], 20.5)
+
+    def test_parse_llama_perf_prefers_logged_speed(self):
+        stderr = (
+            "llama_perf_context_print: eval time = 1000.00 ms / 10 runs "
+            "(100.00 ms per token, 99.00 tokens per second)\n"
+        )
+
+        metrics = llama_cpp_model.parse_llama_perf(stderr)
+
+        self.assertEqual(metrics["tokens_per_second"], 99.0)
+
     def test_generate_uses_gguf_and_parses_answer(self):
         qwen = LlamaCppQwen(
             self.executable,
@@ -74,8 +126,28 @@ class LlamaCppQwenTests(unittest.TestCase):
 
         self.assertEqual(result.text, "中文回答")
         self.assertGreaterEqual(result.metrics.generation_seconds, 0.0)
-        command = result.metrics
-        self.assertIsNone(command.peak_gpu_memory_bytes)
+        self.assertIsNone(result.metrics.prompt_tokens)
+        self.assertIsNone(result.metrics.generated_tokens)
+        self.assertIsNone(result.metrics.load_time_seconds)
+        self.assertIsNone(result.metrics.tokens_per_second)
+        self.assertIsNone(result.metrics.peak_gpu_memory_bytes)
+
+    def test_generate_reports_metrics_from_llama_perf(self):
+        qwen = LlamaCppQwen(
+            self.executable,
+            self.model,
+            process_factory=lambda command, **kwargs: FakeProcess(
+                command,
+                stderr=LLAMA_PERF_SAMPLE,
+            ),
+        )
+
+        result = qwen.generate(self.conversation)
+
+        self.assertEqual(result.metrics.prompt_tokens, 10)
+        self.assertEqual(result.metrics.generated_tokens, 41)
+        self.assertEqual(result.metrics.tokens_per_second, 20.5)
+        self.assertIsNone(result.metrics.load_time_seconds)
 
     def test_missing_model_is_rejected(self):
         self.model.unlink()

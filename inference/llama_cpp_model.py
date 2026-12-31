@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import time
@@ -21,6 +22,41 @@ def build_conversation_prompt(conversation: ConversationManager) -> str:
         parts.append(f"<|im_start|>{message['role']}\n{message['content']}<|im_end|>\n")
     parts.append("<|im_start|>assistant\n<think>\n\n\n\n</think>\n\n")
     return "".join(parts)
+
+
+def parse_llama_perf(stderr: str) -> dict[str, float | int | None]:
+    prompt_match = re.search(
+        r"^\s*llama_perf_context_print:\s*prompt eval time\s*=\s*"
+        r"[0-9]+(?:\.[0-9]+)?\s*ms\s*/\s*(\d+)\s+tokens\b",
+        stderr,
+        re.MULTILINE,
+    )
+    eval_match = re.search(
+        r"^\s*llama_perf_context_print:\s*eval time\s*=\s*"
+        r"([0-9]+(?:\.[0-9]+)?)\s*ms\s*/\s*(\d+)\s+runs\b[^\n]*",
+        stderr,
+        re.MULTILINE,
+    )
+
+    generated_tokens = int(eval_match.group(2)) if eval_match else None
+    tokens_per_second = None
+    if eval_match:
+        speed_match = re.search(
+            r"([0-9]+(?:\.[0-9]+)?)\s+tokens per second",
+            eval_match.group(0),
+        )
+        if speed_match:
+            tokens_per_second = float(speed_match.group(1))
+        else:
+            eval_milliseconds = float(eval_match.group(1))
+            if eval_milliseconds > 0:
+                tokens_per_second = generated_tokens / (eval_milliseconds / 1000.0)
+
+    return {
+        "prompt_tokens": int(prompt_match.group(1)) if prompt_match else None,
+        "generated_tokens": generated_tokens,
+        "tokens_per_second": tokens_per_second,
+    }
 
 
 class LlamaCppQwen:
@@ -112,15 +148,16 @@ class LlamaCppQwen:
                 raise RuntimeError(f"llama-cli failed with exit code {process.returncode}: {stderr[-1000:]}")
             generation_seconds = time.perf_counter() - started_at
             answer = answer_path.read_text(encoding="utf-8").split("Assistant:\n", 1)[-1].strip()
+        performance = parse_llama_perf(stderr)
         return GenerationResult(
             text=answer,
             metrics=GenerationMetrics(
-                prompt_tokens=0,
-                generated_tokens=0,
-                load_time_seconds=0.0,
+                prompt_tokens=performance["prompt_tokens"],
+                generated_tokens=performance["generated_tokens"],
+                load_time_seconds=None,
                 time_to_first_token_seconds=None,
                 generation_seconds=round(generation_seconds, 6),
-                tokens_per_second=0.0,
+                tokens_per_second=performance["tokens_per_second"],
                 peak_gpu_memory_bytes=None,
             ),
         )

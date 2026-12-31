@@ -8,12 +8,12 @@ from typing import Any, Callable
 
 @dataclass(frozen=True)
 class GenerationMetrics:
-    prompt_tokens: int
-    generated_tokens: int
-    load_time_seconds: float
+    prompt_tokens: int | None
+    generated_tokens: int | None
+    load_time_seconds: float | None
     time_to_first_token_seconds: float | None
     generation_seconds: float
-    tokens_per_second: float
+    tokens_per_second: float | None
     peak_gpu_memory_bytes: int | None
 
 
