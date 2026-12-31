@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 import copy
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -30,6 +30,9 @@ class TaskManager:
         self.assistant = assistant
         self.session_path = Path(session_path)
         self._tasks: dict[str, TaskRecord] = {}
+        self._futures: dict[str, Future] = {}
+        self._running_task_id: str | None = None
+        self._closed = False
         self._lock = threading.Lock()
         self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="edgevoice-api")
 
@@ -47,13 +50,19 @@ class TaskManager:
     def _submit(self, kind: str, payload: Any) -> dict[str, Any]:
         task_id = uuid4().hex
         with self._lock:
+            if self._closed:
+                raise RuntimeError("Task manager is closed")
             self._tasks[task_id] = TaskRecord(task_id=task_id, status="queued")
-            self._executor.submit(self._run, task_id, kind, payload)
+            self._futures[task_id] = self._executor.submit(self._run, task_id, kind, payload)
         return asdict(self._tasks[task_id])
 
     def _run(self, task_id: str, kind: str, payload: Any) -> None:
         with self._lock:
-            self._tasks[task_id].status = "running"
+            record = self._tasks[task_id]
+            if record.status != "queued":
+                return
+            record.status = "running"
+            self._running_task_id = task_id
         try:
             if kind == "text":
                 result = self.assistant.ask_text(payload)
@@ -70,6 +79,10 @@ class TaskManager:
                 record = self._tasks[task_id]
                 record.status = "error"
                 record.error = str(error)
+        finally:
+            with self._lock:
+                if self._running_task_id == task_id:
+                    self._running_task_id = None
 
     def get(self, task_id: str) -> dict[str, Any]:
         with self._lock:
@@ -84,8 +97,12 @@ class TaskManager:
             record = self._tasks[task_id]
             if record.status not in ACTIVE_STATUSES:
                 raise TaskStateError(f"Task {task_id} has already finished")
-            record.status = "interrupting"
-            self.assistant.interrupt()
+            if record.status == "queued":
+                self._futures[task_id].cancel()
+                record.status = "interrupted"
+            elif record.status == "running":
+                record.status = "interrupting"
+                self.assistant.interrupt()
             return copy.deepcopy(asdict(record))
 
     def clear(self) -> None:
@@ -108,4 +125,13 @@ class TaskManager:
             }
 
     def close(self) -> None:
-        self._executor.shutdown(wait=False, cancel_futures=True)
+        with self._lock:
+            self._closed = True
+            for task_id, record in self._tasks.items():
+                if record.status == "queued":
+                    self._futures[task_id].cancel()
+                    record.status = "interrupted"
+            if self._running_task_id is not None:
+                self._tasks[self._running_task_id].status = "interrupting"
+                self.assistant.interrupt()
+        self._executor.shutdown(wait=True, cancel_futures=True)

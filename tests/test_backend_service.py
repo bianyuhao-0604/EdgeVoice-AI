@@ -42,6 +42,7 @@ class FakeAssistant:
     def interrupt(self):
         self.interrupted = True
         self.state = "interrupting"
+        self.release.set()
 
     def clear(self):
         self.conversation.clear()
@@ -80,6 +81,56 @@ class TaskManagerTests(unittest.TestCase):
 
                 self.assertEqual(interrupting["status"], "interrupting")
                 self.assertTrue(assistant.interrupted)
+            finally:
+                assistant.release.set()
+                manager.close()
+
+    def test_interrupt_queued_task_does_not_interrupt_running_task(self):
+        assistant = FakeAssistant()
+        assistant.release.clear()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            manager = TaskManager(assistant, Path(temp_dir) / "session.json")
+            try:
+                first = manager.submit_text("A")
+                second = manager.submit_text("B")
+                wait_for_status(manager, first["task_id"], "running")
+
+                interrupted = manager.interrupt(second["task_id"])
+                assistant.release.set()
+                wait_for_status(manager, first["task_id"], "completed")
+                wait_for_status(manager, second["task_id"], "interrupted")
+
+                self.assertEqual(interrupted["status"], "interrupted")
+                self.assertFalse(assistant.interrupted)
+                self.assertEqual(
+                    [turn["user"] for turn in assistant.conversation.turns], ["A"]
+                )
+            finally:
+                assistant.release.set()
+                manager.close()
+
+    def test_close_interrupts_running_and_cancels_queued_tasks(self):
+        assistant = FakeAssistant()
+        assistant.release.clear()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            manager = TaskManager(assistant, Path(temp_dir) / "session.json")
+            try:
+                first = manager.submit_text("A")
+                second = manager.submit_text("B")
+                wait_for_status(manager, first["task_id"], "running")
+
+                manager.close()
+
+                self.assertNotIn(
+                    manager.get(first["task_id"])["status"],
+                    {"queued", "running", "interrupting"},
+                )
+                self.assertNotIn(
+                    manager.get(second["task_id"])["status"],
+                    {"queued", "running", "interrupting"},
+                )
+                with self.assertRaises(RuntimeError):
+                    manager.submit_text("C")
             finally:
                 assistant.release.set()
                 manager.close()
