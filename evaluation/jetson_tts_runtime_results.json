@@ -1,0 +1,382 @@
+{
+  "schema_version": 1,
+  "text": "机器学习是让计算机通过数据学习规律并做出决策的技术。",
+  "runs_per_thread_count": 10,
+  "configurations": [
+    {
+      "num_threads": 2,
+      "runs": [
+        {
+          "output_path": "/home/edison/tts-2-00.wav",
+          "sample_rate": 44100,
+          "audio_seconds": 4.423401,
+          "wall_seconds": 5.001308,
+          "real_time_factor": 1.130648,
+          "samples": 195072,
+          "model_init_seconds": 4.086275,
+          "generation_seconds": 5.001308,
+          "wav_write_seconds": 0.024448,
+          "rss_bytes": 430292992
+        },
+        {
+          "output_path": "/home/edison/tts-2-01.wav",
+          "sample_rate": 44100,
+          "audio_seconds": 4.423401,
+          "wall_seconds": 4.989809,
+          "real_time_factor": 1.128048,
+          "samples": 195072,
+          "model_init_seconds": 0.0,
+          "generation_seconds": 4.989809,
+          "wav_write_seconds": 0.016804,
+          "rss_bytes": 516444160
+        },
+        {
+          "output_path": "/home/edison/tts-2-02.wav",
+          "sample_rate": 44100,
+          "audio_seconds": 4.423401,
+          "wall_seconds": 4.978985,
+          "real_time_factor": 1.125601,
+          "samples": 195072,
+          "model_init_seconds": 0.0,
+          "generation_seconds": 4.978985,
+          "wav_write_seconds": 0.015674,
+          "rss_bytes": 517476352
+        },
+        {
+          "output_path": "/home/edison/tts-2-03.wav",
+          "sample_rate": 44100,
+          "audio_seconds": 4.423401,
+          "wall_seconds": 4.97792,
+          "real_time_factor": 1.12536,
+          "samples": 195072,
+          "model_init_seconds": 0.0,
+          "generation_seconds": 4.97792,
+          "wav_write_seconds": 0.014954,
+          "rss_bytes": 518512640
+        },
+        {
+          "output_path": "/home/edison/tts-2-04.wav",
+          "sample_rate": 44100,
+          "audio_seconds": 4.423401,
+          "wall_seconds": 4.978056,
+          "real_time_factor": 1.125391,
+          "samples": 195072,
+          "model_init_seconds": 0.0,
+          "generation_seconds": 4.978056,
+          "wav_write_seconds": 0.014946,
+          "rss_bytes": 519561216
+        },
+        {
+          "output_path": "/home/edison/tts-2-05.wav",
+          "sample_rate": 44100,
+          "audio_seconds": 4.423401,
+          "wall_seconds": 4.977446,
+          "real_time_factor": 1.125253,
+          "samples": 195072,
+          "model_init_seconds": 0.0,
+          "generation_seconds": 4.977446,
+          "wav_write_seconds": 0.014441,
+          "rss_bytes": 520368128
+        },
+        {
+          "output_path": "/home/edison/tts-2-06.wav",
+          "sample_rate": 44100,
+          "audio_seconds": 4.423401,
+          "wall_seconds": 4.977078,
+          "real_time_factor": 1.12517,
+          "samples": 195072,
+          "model_init_seconds": 0.0,
+          "generation_seconds": 4.977078,
+          "wav_write_seconds": 0.014006,
+          "rss_bytes": 521179136
+        },
+        {
+          "output_path": "/home/edison/tts-2-07.wav",
+          "sample_rate": 44100,
+          "audio_seconds": 4.423401,
+          "wall_seconds": 4.977771,
+          "real_time_factor": 1.125327,
+          "samples": 195072,
+          "model_init_seconds": 0.0,
+          "generation_seconds": 4.977771,
+          "wav_write_seconds": 0.013935,
+          "rss_bytes": 521179136
+        },
+        {
+          "output_path": "/home/edison/tts-2-08.wav",
+          "sample_rate": 44100,
+          "audio_seconds": 4.423401,
+          "wall_seconds": 4.976927,
+          "real_time_factor": 1.125136,
+          "samples": 195072,
+          "model_init_seconds": 0.0,
+          "generation_seconds": 4.976927,
+          "wav_write_seconds": 0.013861,
+          "rss_bytes": 521179136
+        },
+        {
+          "output_path": "/home/edison/tts-2-09.wav",
+          "sample_rate": 44100,
+          "audio_seconds": 4.423401,
+          "wall_seconds": 4.977608,
+          "real_time_factor": 1.12529,
+          "samples": 195072,
+          "model_init_seconds": 0.0,
+          "generation_seconds": 4.977608,
+          "wav_write_seconds": 0.014208,
+          "rss_bytes": 521179136
+        }
+      ]
+    },
+    {
+      "num_threads": 4,
+      "runs": [
+        {
+          "output_path": "/home/edison/tts-4-00.wav",
+          "sample_rate": 44100,
+          "audio_seconds": 4.423401,
+          "wall_seconds": 2.60063,
+          "real_time_factor": 0.587925,
+          "samples": 195072,
+          "model_init_seconds": 4.036664,
+          "generation_seconds": 2.60063,
+          "wav_write_seconds": 0.014418,
+          "rss_bytes": 437944320
+        },
+        {
+          "output_path": "/home/edison/tts-4-01.wav",
+          "sample_rate": 44100,
+          "audio_seconds": 4.423401,
+          "wall_seconds": 2.591973,
+          "real_time_factor": 0.585968,
+          "samples": 195072,
+          "model_init_seconds": 0.0,
+          "generation_seconds": 2.591973,
+          "wav_write_seconds": 0.014387,
+          "rss_bytes": 521887744
+        },
+        {
+          "output_path": "/home/edison/tts-4-02.wav",
+          "sample_rate": 44100,
+          "audio_seconds": 4.423401,
+          "wall_seconds": 2.58383,
+          "real_time_factor": 0.584127,
+          "samples": 195072,
+          "model_init_seconds": 0.0,
+          "generation_seconds": 2.58383,
+          "wav_write_seconds": 0.013508,
+          "rss_bytes": 521887744
+        },
+        {
+          "output_path": "/home/edison/tts-4-03.wav",
+          "sample_rate": 44100,
+          "audio_seconds": 4.423401,
+          "wall_seconds": 2.582632,
+          "real_time_factor": 0.583857,
+          "samples": 195072,
+          "model_init_seconds": 0.0,
+          "generation_seconds": 2.582632,
+          "wav_write_seconds": 0.01364,
+          "rss_bytes": 521887744
+        },
+        {
+          "output_path": "/home/edison/tts-4-04.wav",
+          "sample_rate": 44100,
+          "audio_seconds": 4.423401,
+          "wall_seconds": 2.582748,
+          "real_time_factor": 0.583883,
+          "samples": 195072,
+          "model_init_seconds": 0.0,
+          "generation_seconds": 2.582748,
+          "wav_write_seconds": 0.013759,
+          "rss_bytes": 521887744
+        },
+        {
+          "output_path": "/home/edison/tts-4-05.wav",
+          "sample_rate": 44100,
+          "audio_seconds": 4.423401,
+          "wall_seconds": 2.583155,
+          "real_time_factor": 0.583975,
+          "samples": 195072,
+          "model_init_seconds": 0.0,
+          "generation_seconds": 2.583155,
+          "wav_write_seconds": 0.013611,
+          "rss_bytes": 521887744
+        },
+        {
+          "output_path": "/home/edison/tts-4-06.wav",
+          "sample_rate": 44100,
+          "audio_seconds": 4.423401,
+          "wall_seconds": 2.582895,
+          "real_time_factor": 0.583916,
+          "samples": 195072,
+          "model_init_seconds": 0.0,
+          "generation_seconds": 2.582895,
+          "wav_write_seconds": 0.013758,
+          "rss_bytes": 521887744
+        },
+        {
+          "output_path": "/home/edison/tts-4-07.wav",
+          "sample_rate": 44100,
+          "audio_seconds": 4.423401,
+          "wall_seconds": 2.583471,
+          "real_time_factor": 0.584046,
+          "samples": 195072,
+          "model_init_seconds": 0.0,
+          "generation_seconds": 2.583471,
+          "wav_write_seconds": 0.013548,
+          "rss_bytes": 521887744
+        },
+        {
+          "output_path": "/home/edison/tts-4-08.wav",
+          "sample_rate": 44100,
+          "audio_seconds": 4.423401,
+          "wall_seconds": 2.594078,
+          "real_time_factor": 0.586444,
+          "samples": 195072,
+          "model_init_seconds": 0.0,
+          "generation_seconds": 2.594078,
+          "wav_write_seconds": 0.013647,
+          "rss_bytes": 521887744
+        },
+        {
+          "output_path": "/home/edison/tts-4-09.wav",
+          "sample_rate": 44100,
+          "audio_seconds": 4.423401,
+          "wall_seconds": 2.591857,
+          "real_time_factor": 0.585942,
+          "samples": 195072,
+          "model_init_seconds": 0.0,
+          "generation_seconds": 2.591857,
+          "wav_write_seconds": 0.013417,
+          "rss_bytes": 521887744
+        }
+      ]
+    },
+    {
+      "num_threads": 8,
+      "runs": [
+        {
+          "output_path": "/home/edison/tts-8-00.wav",
+          "sample_rate": 44100,
+          "audio_seconds": 4.423401,
+          "wall_seconds": 1.418548,
+          "real_time_factor": 0.320692,
+          "samples": 195072,
+          "model_init_seconds": 4.023205,
+          "generation_seconds": 1.418548,
+          "wav_write_seconds": 0.013701,
+          "rss_bytes": 444506112
+        },
+        {
+          "output_path": "/home/edison/tts-8-01.wav",
+          "sample_rate": 44100,
+          "audio_seconds": 4.423401,
+          "wall_seconds": 1.412116,
+          "real_time_factor": 0.319238,
+          "samples": 195072,
+          "model_init_seconds": 0.0,
+          "generation_seconds": 1.412116,
+          "wav_write_seconds": 0.014093,
+          "rss_bytes": 524570624
+        },
+        {
+          "output_path": "/home/edison/tts-8-02.wav",
+          "sample_rate": 44100,
+          "audio_seconds": 4.423401,
+          "wall_seconds": 1.40108,
+          "real_time_factor": 0.316743,
+          "samples": 195072,
+          "model_init_seconds": 0.0,
+          "generation_seconds": 1.40108,
+          "wav_write_seconds": 0.013313,
+          "rss_bytes": 524570624
+        },
+        {
+          "output_path": "/home/edison/tts-8-03.wav",
+          "sample_rate": 44100,
+          "audio_seconds": 4.423401,
+          "wall_seconds": 1.398791,
+          "real_time_factor": 0.316225,
+          "samples": 195072,
+          "model_init_seconds": 0.0,
+          "generation_seconds": 1.398791,
+          "wav_write_seconds": 0.013742,
+          "rss_bytes": 524570624
+        },
+        {
+          "output_path": "/home/edison/tts-8-04.wav",
+          "sample_rate": 44100,
+          "audio_seconds": 4.423401,
+          "wall_seconds": 1.396566,
+          "real_time_factor": 0.315722,
+          "samples": 195072,
+          "model_init_seconds": 0.0,
+          "generation_seconds": 1.396566,
+          "wav_write_seconds": 0.013709,
+          "rss_bytes": 524570624
+        },
+        {
+          "output_path": "/home/edison/tts-8-05.wav",
+          "sample_rate": 44100,
+          "audio_seconds": 4.423401,
+          "wall_seconds": 1.395641,
+          "real_time_factor": 0.315513,
+          "samples": 195072,
+          "model_init_seconds": 0.0,
+          "generation_seconds": 1.395641,
+          "wav_write_seconds": 0.013433,
+          "rss_bytes": 524570624
+        },
+        {
+          "output_path": "/home/edison/tts-8-06.wav",
+          "sample_rate": 44100,
+          "audio_seconds": 4.423401,
+          "wall_seconds": 1.396502,
+          "real_time_factor": 0.315708,
+          "samples": 195072,
+          "model_init_seconds": 0.0,
+          "generation_seconds": 1.396502,
+          "wav_write_seconds": 0.013468,
+          "rss_bytes": 524570624
+        },
+        {
+          "output_path": "/home/edison/tts-8-07.wav",
+          "sample_rate": 44100,
+          "audio_seconds": 4.423401,
+          "wall_seconds": 1.394617,
+          "real_time_factor": 0.315282,
+          "samples": 195072,
+          "model_init_seconds": 0.0,
+          "generation_seconds": 1.394617,
+          "wav_write_seconds": 0.013595,
+          "rss_bytes": 524570624
+        },
+        {
+          "output_path": "/home/edison/tts-8-08.wav",
+          "sample_rate": 44100,
+          "audio_seconds": 4.423401,
+          "wall_seconds": 1.395739,
+          "real_time_factor": 0.315535,
+          "samples": 195072,
+          "model_init_seconds": 0.0,
+          "generation_seconds": 1.395739,
+          "wav_write_seconds": 0.013526,
+          "rss_bytes": 524570624
+        },
+        {
+          "output_path": "/home/edison/tts-8-09.wav",
+          "sample_rate": 44100,
+          "audio_seconds": 4.423401,
+          "wall_seconds": 1.395174,
+          "real_time_factor": 0.315408,
+          "samples": 195072,
+          "model_init_seconds": 0.0,
+          "generation_seconds": 1.395174,
+          "wav_write_seconds": 0.013512,
+          "rss_bytes": 524570624
+        }
+      ]
+    }
+  ]
+}

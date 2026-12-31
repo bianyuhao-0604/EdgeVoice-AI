@@ -49,14 +49,24 @@ def create_whisper_config() -> WhisperConfig:
     return WhisperConfig(executable, DEFAULT_MODEL, DEFAULT_VAD, use_gpu=use_gpu)
 
 
+def create_tts_engine(model_dir: Path) -> CachedTTS:
+    raw_num_threads = os.environ.get("EDGEVOICE_TTS_THREADS", "2")
+    try:
+        num_threads = int(raw_num_threads)
+    except ValueError:
+        raise ValueError("EDGEVOICE_TTS_THREADS must be a positive integer") from None
+    if num_threads <= 0:
+        raise ValueError("EDGEVOICE_TTS_THREADS must be a positive integer")
+    return CachedTTS(TTSConfig(model_dir, num_threads=num_threads))
+
+
 def create_default_manager() -> TaskManager:
     output_dir = PROJECT_ROOT / "logs" / "assistant"
     session_path = output_dir / "api-session.json"
     conversation = ConversationManager.load(session_path) if session_path.is_file() else ConversationManager()
     whisper_config = create_whisper_config()
     qwen = create_qwen_backend()
-    tts_config = TTSConfig(DEFAULT_MODEL_DIR)
-    tts = CachedTTS(tts_config)
+    tts = create_tts_engine(DEFAULT_MODEL_DIR)
     assistant = VoiceAssistant(
         conversation=conversation,
         transcriber=lambda path, event: transcribe(path, whisper_config, log_path=output_dir / f"{path.stem}-whisper.log", interrupt_event=event),

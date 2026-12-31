@@ -3,8 +3,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from backend.factory import LazyQwen, create_qwen_backend, create_whisper_config
+from backend.factory import LazyQwen, create_qwen_backend, create_tts_engine, create_whisper_config
 from inference.llama_cpp_model import LlamaCppQwen
+from voice.tts import CachedTTS
 
 
 class BackendFactoryTests(unittest.TestCase):
@@ -40,6 +41,28 @@ class BackendFactoryTests(unittest.TestCase):
             config = create_whisper_config()
 
         self.assertFalse(config.use_gpu)
+
+    def test_tts_engine_defaults_to_two_threads(self):
+        model_dir = Path("/opt/edgevoice/tts")
+        with patch.dict(os.environ, {}, clear=True):
+            engine = create_tts_engine(model_dir)
+
+        self.assertIsInstance(engine, CachedTTS)
+        self.assertEqual(engine.config.model_dir, model_dir)
+        self.assertEqual(engine.config.num_threads, 2)
+
+    def test_tts_engine_reads_thread_environment(self):
+        with patch.dict(os.environ, {"EDGEVOICE_TTS_THREADS": "8"}, clear=True):
+            engine = create_tts_engine(Path("/opt/edgevoice/tts"))
+
+        self.assertEqual(engine.config.num_threads, 8)
+
+    def test_tts_engine_rejects_invalid_thread_environment(self):
+        for value in ("abc", "1.5", "", "0", "-1"):
+            with self.subTest(value=value):
+                with patch.dict(os.environ, {"EDGEVOICE_TTS_THREADS": value}, clear=True):
+                    with self.assertRaisesRegex(ValueError, "EDGEVOICE_TTS_THREADS"):
+                        create_tts_engine(Path("/opt/edgevoice/tts"))
 
 
 if __name__ == "__main__":

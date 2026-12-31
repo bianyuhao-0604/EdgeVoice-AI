@@ -16,7 +16,6 @@ from inference.qwen_model import QwenConfig, QwenModel
 from voice.asr import DEFAULT_EXECUTABLE, DEFAULT_MODEL, DEFAULT_VAD
 from voice.assistant import VoiceAssistant, VoiceTurnResult
 from voice.speak import DEFAULT_MODEL_DIR
-from voice.tts import CachedTTS, TTSConfig
 from voice.whisper import WhisperConfig, transcribe
 
 
@@ -46,6 +45,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from backend.factory import create_tts_engine
+
     args = build_parser().parse_args(argv)
     qwen = QwenModel(QwenConfig(
         model_path=args.model_path,
@@ -59,8 +60,7 @@ def main(argv: list[str] | None = None) -> int:
         vad_model_path=args.vad_model,
         use_gpu=not args.whisper_cpu,
     )
-    tts_config = TTSConfig(args.tts_model_dir)
-    tts = CachedTTS(tts_config)
+    tts = create_tts_engine(args.tts_model_dir)
     conversation = ConversationManager.load(args.session) if args.resume and args.session.is_file() else ConversationManager()
     assistant = VoiceAssistant(
         conversation=conversation,

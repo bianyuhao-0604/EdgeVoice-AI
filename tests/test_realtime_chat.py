@@ -22,6 +22,18 @@ class FakeQwen:
         )
 
 
+class FakeTTS:
+    def synthesize(self, text, output):
+        return SynthesisResult(
+            output_path=output,
+            sample_rate=44100,
+            audio_seconds=1.0,
+            wall_seconds=0.2,
+            real_time_factor=0.2,
+            samples=44100,
+        )
+
+
 class FakeRecorder:
     def __init__(self, config, on_segment_saved, on_speech_start):
         self.config = config
@@ -91,17 +103,7 @@ class RealtimeChatTests(unittest.TestCase):
                     "voice.realtime_chat.transcribe",
                     return_value=TranscriptionResult("实时问题", 1.0, 0.2, 0.2),
                 ),
-                patch(
-                    "voice.realtime_chat.synthesize",
-                    side_effect=lambda text, output, config: SynthesisResult(
-                        output_path=output,
-                        sample_rate=44100,
-                        audio_seconds=1.0,
-                        wall_seconds=0.2,
-                        real_time_factor=0.2,
-                        samples=44100,
-                    ),
-                ),
+                patch("voice.realtime_chat.create_tts_engine", return_value=FakeTTS()),
             ):
                 exit_code = main([
                     "--duration", "0.1",
@@ -163,17 +165,7 @@ class RealtimeChatTests(unittest.TestCase):
                     "voice.realtime_chat.transcribe",
                     return_value=TranscriptionResult("实时问题", 1.0, 0.2, 0.2),
                 ),
-                patch(
-                    "voice.realtime_chat.synthesize",
-                    side_effect=lambda text, output, config: SynthesisResult(
-                        output_path=output,
-                        sample_rate=44100,
-                        audio_seconds=1.0,
-                        wall_seconds=0.2,
-                        real_time_factor=0.2,
-                        samples=44100,
-                    ),
-                ),
+                patch("voice.realtime_chat.create_tts_engine", return_value=FakeTTS()),
                 patch.object(RealtimeConversation, "close", close_then_raise),
             ):
                 exit_code = main([
@@ -203,17 +195,7 @@ class RealtimeChatTests(unittest.TestCase):
                     "voice.realtime_chat.transcribe",
                     return_value=TranscriptionResult("实时问题", 1.0, 0.2, 0.2),
                 ),
-                patch(
-                    "voice.realtime_chat.synthesize",
-                    side_effect=lambda text, output, config: SynthesisResult(
-                        output_path=output,
-                        sample_rate=44100,
-                        audio_seconds=1.0,
-                        wall_seconds=0.2,
-                        real_time_factor=0.2,
-                        samples=44100,
-                    ),
-                ),
+                patch("voice.realtime_chat.create_tts_engine", return_value=FakeTTS()),
                 patch.object(
                     RealtimeConversation,
                     "close",

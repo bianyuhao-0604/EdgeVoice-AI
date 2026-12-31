@@ -13,7 +13,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from backend.factory import create_qwen_backend, create_whisper_config
+from backend.factory import create_qwen_backend, create_tts_engine, create_whisper_config
 from inference.conversation import ConversationManager
 from voice.asr import DEFAULT_MODEL, DEFAULT_VAD
 from voice.assistant import VoiceAssistant
@@ -21,7 +21,6 @@ from voice.audio import AplayWavPlayer, SounddeviceWavPlayer
 from voice.realtime_conversation import RealtimeConversation
 from voice.realtime_vad import RealtimeVADConfig, RealtimeVADRecorder, build_parser as build_vad_parser, parse_device
 from voice.speak import DEFAULT_MODEL_DIR
-from voice.tts import CachedTTS, TTSConfig, synthesize
 from voice.voice_chat import result_to_dict
 from voice.whisper import WhisperConfig, transcribe
 
@@ -81,8 +80,7 @@ def _run(args: argparse.Namespace) -> int:
         queue_size=args.queue_size,
     )
     whisper_config = create_cli_whisper_config(args)
-    tts_config = TTSConfig(args.tts_model_dir)
-    tts = CachedTTS(tts_config, synthesize_func=synthesize)
+    tts = create_tts_engine(args.tts_model_dir)
     conversation_manager = (
         ConversationManager.load(args.session)
         if args.resume and args.session.is_file()
