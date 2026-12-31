@@ -1,11 +1,13 @@
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import PropertyMock, patch
 
 from inference.streaming import GenerationMetrics, GenerationResult
-from voice.realtime_chat import main
+from voice.realtime_chat import build_parser, create_audio_player, create_cli_whisper_config, main
+from voice.audio import AplayWavPlayer
 from voice.realtime_conversation import RealtimeConversation
 from voice.realtime_vad import RuntimeStats, SavedSpeechSegment
 from voice.tts import SynthesisResult
@@ -45,6 +47,38 @@ class FakeRecorder:
 
 
 class RealtimeChatTests(unittest.TestCase):
+    def test_jetson_environment_selects_aplay_player(self):
+        with patch.dict(
+            os.environ,
+            {
+                "EDGEVOICE_PLAYBACK_BACKEND": "aplay",
+                "EDGEVOICE_APLAY_DEVICE": "plughw:0,3",
+            },
+        ):
+            player = create_audio_player(None)
+
+        self.assertIsInstance(player, AplayWavPlayer)
+        self.assertEqual(player.device, "plughw:0,3")
+
+    def test_cli_inherits_jetson_whisper_environment_and_allows_override(self):
+        with patch.dict(
+            os.environ,
+            {
+                "EDGEVOICE_WHISPER_CLI": "/opt/jetson/whisper-cli",
+                "EDGEVOICE_WHISPER_GPU": "1",
+            },
+        ):
+            inherited = create_cli_whisper_config(build_parser().parse_args([]))
+            overridden = create_cli_whisper_config(build_parser().parse_args([
+                "--whisper-cli", "/tmp/custom-whisper",
+                "--whisper-cpu",
+            ]))
+
+        self.assertEqual(inherited.executable, Path("/opt/jetson/whisper-cli"))
+        self.assertTrue(inherited.use_gpu)
+        self.assertEqual(overridden.executable, Path("/tmp/custom-whisper"))
+        self.assertFalse(overridden.use_gpu)
+
     def test_cli_connects_vad_to_assistant_and_saves_results(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)

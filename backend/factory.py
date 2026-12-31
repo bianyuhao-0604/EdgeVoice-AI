@@ -43,11 +43,17 @@ def create_qwen_backend(backend_name: str | None = None) -> Any:
     raise ValueError(f"Unsupported Qwen backend: {name}")
 
 
+def create_whisper_config() -> WhisperConfig:
+    executable = Path(os.environ.get("EDGEVOICE_WHISPER_CLI", str(DEFAULT_EXECUTABLE)))
+    use_gpu = os.environ.get("EDGEVOICE_WHISPER_GPU", "").lower() in {"1", "true", "yes", "on"}
+    return WhisperConfig(executable, DEFAULT_MODEL, DEFAULT_VAD, use_gpu=use_gpu)
+
+
 def create_default_manager() -> TaskManager:
     output_dir = PROJECT_ROOT / "logs" / "assistant"
     session_path = output_dir / "api-session.json"
     conversation = ConversationManager.load(session_path) if session_path.is_file() else ConversationManager()
-    whisper_config = WhisperConfig(DEFAULT_EXECUTABLE, DEFAULT_MODEL, DEFAULT_VAD, use_gpu=False)
+    whisper_config = create_whisper_config()
     qwen = create_qwen_backend()
     tts_config = TTSConfig(DEFAULT_MODEL_DIR)
     assistant = VoiceAssistant(

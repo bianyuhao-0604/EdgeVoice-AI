@@ -14,6 +14,8 @@ REQUIRED_SOURCES=(
     "voice/audio.py"
     "voice/assistant.py"
     "inference/conversation.py"
+    "backend/factory.py"
+    "deployment/jetson/env.sh"
 )
 
 for source in "${REQUIRED_SOURCES[@]}"; do

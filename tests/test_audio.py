@@ -1,4 +1,5 @@
 import tempfile
+import threading
 import unittest
 from unittest.mock import Mock
 import wave
@@ -6,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from voice.audio import SounddeviceWavPlayer, read_pcm16_wav, record_microphone, resample_pcm16, write_pcm16_wav
+from voice.audio import AplayWavPlayer, SounddeviceWavPlayer, read_pcm16_wav, record_microphone, resample_pcm16, write_pcm16_wav
 
 
 class AudioTests(unittest.TestCase):
@@ -98,22 +99,32 @@ class AudioTests(unittest.TestCase):
             self.assertEqual(fake.kwargs["dtype"], "int16")
 
     def test_wav_player_uses_file_sample_rate_and_selected_device(self):
+        class FakeStream:
+            def __init__(self):
+                self.writes = []
+                self.started = False
+                self.closed = False
+
+            def start(self):
+                self.started = True
+
+            def write(self, samples):
+                self.writes.append(samples.copy())
+
+            def abort(self):
+                return None
+
+            def close(self):
+                self.closed = True
+
         class FakeSoundDevice:
             def __init__(self):
-                self.played = None
-                self.wait_calls = 0
-                self.wait_kwargs = None
-                self.stop_calls = 0
+                self.kwargs = None
+                self.stream = FakeStream()
 
-            def play(self, samples, **kwargs):
-                self.played = (samples.copy(), kwargs)
-
-            def wait(self, **kwargs):
-                self.wait_calls += 1
-                self.wait_kwargs = kwargs
-
-            def stop(self):
-                self.stop_calls += 1
+            def OutputStream(self, **kwargs):
+                self.kwargs = kwargs
+                return self.stream
 
         fake = FakeSoundDevice()
         samples = np.array([0, 1000, -1000], dtype=np.int16)
@@ -125,13 +136,15 @@ class AudioTests(unittest.TestCase):
             player.play(path)
             player.stop()
 
-        played_samples, kwargs = fake.played
-        np.testing.assert_array_equal(played_samples, samples)
-        self.assertEqual(kwargs["samplerate"], 44100)
-        self.assertEqual(kwargs["device"], 3)
-        self.assertEqual(fake.wait_calls, 1)
-        self.assertEqual(fake.wait_kwargs, {"ignore_errors": False})
-        self.assertEqual(fake.stop_calls, 1)
+        played = np.concatenate(fake.stream.writes)
+        self.assertEqual(played.shape, (3, 2))
+        np.testing.assert_array_equal(played[:, 0], samples)
+        np.testing.assert_array_equal(played[:, 1], samples)
+        self.assertEqual(fake.kwargs["samplerate"], 44100)
+        self.assertEqual(fake.kwargs["device"], 3)
+        self.assertEqual(fake.kwargs["channels"], 2)
+        self.assertTrue(fake.stream.started)
+        self.assertTrue(fake.stream.closed)
 
     def test_wav_player_skips_start_when_interrupt_is_already_set(self):
         sounddevice = Mock()
@@ -144,8 +157,59 @@ class AudioTests(unittest.TestCase):
 
             player.play(path, interrupt_event=event)
 
-        sounddevice.play.assert_not_called()
-        sounddevice.wait.assert_not_called()
+        sounddevice.OutputStream.assert_not_called()
+
+    def test_stop_aborts_blocking_output_stream(self):
+        started = threading.Event()
+        release = threading.Event()
+        stream = Mock()
+        stream.write.side_effect = lambda samples: started.set() or release.wait(2)
+        stream.abort.side_effect = release.set
+        sounddevice = Mock()
+        sounddevice.OutputStream.return_value = stream
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "playback.wav"
+            write_pcm16_wav(path, np.zeros(8192, dtype=np.int16))
+            player = SounddeviceWavPlayer(sounddevice_module=sounddevice)
+            worker = threading.Thread(target=player.play, args=(path,))
+            worker.start()
+            self.assertTrue(started.wait(1))
+
+            player.stop()
+            worker.join(1)
+
+        self.assertFalse(worker.is_alive())
+        stream.abort.assert_called_once()
+        stream.close.assert_called_once()
+
+    def test_aplay_stop_terminates_active_process(self):
+        class FakeProcess:
+            def __init__(self):
+                self.returncode = None
+
+            def poll(self):
+                return self.returncode
+
+            def terminate(self):
+                self.returncode = -15
+
+            def communicate(self, timeout=None):
+                return "", ""
+
+        process = FakeProcess()
+        player = AplayWavPlayer(process_factory=lambda *args, **kwargs: process)
+        worker = threading.Thread(target=player.play, args=("answer.wav",))
+        worker.start()
+        for _ in range(100):
+            if player._process is not None:
+                break
+            threading.Event().wait(0.01)
+
+        player.stop()
+        worker.join(1)
+
+        self.assertFalse(worker.is_alive())
+        self.assertEqual(process.returncode, -15)
 
     def test_recording_duration_is_bounded(self):
         with tempfile.TemporaryDirectory() as temp_dir:

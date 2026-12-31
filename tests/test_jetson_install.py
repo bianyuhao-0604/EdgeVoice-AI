@@ -67,6 +67,8 @@ class JetsonOfflineInstallTests(unittest.TestCase):
             "voice/audio.py",
             "voice/assistant.py",
             "inference/conversation.py",
+            "backend/factory.py",
+            "deployment/jetson/env.sh",
         ):
             self.assertIn(f'"{source}"', script)
 

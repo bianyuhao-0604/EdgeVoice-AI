@@ -101,6 +101,7 @@ bash deployment/jetson/run_offline.sh
 
 - `EDGEVOICE_QWEN_BACKEND=gguf`
 - Jetson 原生 `llama-cli` 和 Q4 模型路径
+- Jetson 原生 `whisper-cli`，并通过 `EDGEVOICE_WHISPER_GPU=1` 使用 CUDA
 - `.venv/bin` 与原生动态库路径
 
 默认只监听 `127.0.0.1:8765`。可用 `EDGEVOICE_HOST` 和 `EDGEVOICE_PORT` 覆盖。

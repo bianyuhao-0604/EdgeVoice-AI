@@ -1,15 +1,15 @@
 # EdgeVoice-AI 新会话项目交接
 
-最后更新：2026-12-30（实时 VAD 连续会话已接入并通过双环境测试，Jetson 解压副本与实机安装待继续处理）
+最后更新：2026-12-31（Jetson 安装、文本/WAV、播放与打断已通过，真实人声与断网验收待完成）
 
 ## 1. 新会话首先做什么
 
-1. **当前最高优先级是继续 Jetson 实机安装，先读本文“第十二阶段 Jetson 离线部署与当前接续状态”。** 压缩包已在 Jetson 通过 SHA-256 校验并解压到 `~/edgevoice-bundle`，但安装尚未完成，不得声称 Jetson 服务已运行。
-2. 已确认 `deployment/jetson/install_offline.sh:4` 的包根目录计算错误：脚本位于包的 `EdgeVoice-AI/deployment/jetson/`，应从该目录向上三级到包根目录，使用 `../../..`。仓库源码已修正并新增 `tests/test_jetson_install.py`，Windows/WSL 各 `201 passed, 59 subtests passed`；Jetson 解压副本最后被改成过同样错误的 `/../..`，正确修正尚待执行或反馈。
-3. 修正 Jetson 解压副本后，先检查包内 `EdgeVoice-AI`、`models`、`vendor` 三个目录，再重跑安装。实机安装成功后重新打包；不要在重新打包后沿用旧哈希。
+1. **当前最高优先级是完成 UM10 真实人声和断网整链路验收。** Jetson 离线安装、ARM64 CUDA 构建、FastAPI 文本/WAV、HDMI 播放与打断均已通过，证据见 `evaluation/jetson_report.md`。
+2. 安装路径已修复，Jetson 解压副本和仓库均使用 `../../..`。Windows 可通过专用密钥非交互 SSH 连接 `edison@192.168.55.1`。
+3. Whisper 路径和 GPU 已由 `deployment/jetson/env.sh` 配置；Jetson 播放使用 `AplayWavPlayer`，避免 PortAudio 跨线程停止阻塞。
 4. 第六至十一阶段的模型下载、训练、量化、ASR/TTS 基准和后端/前端联调均已完成，不要重复执行；既有结果和限制见下文。
 5. UM10 Windows 手动真实人声已由 Small + CUDA + VAD 成功识别，证据为 `evaluation/whisper_um10_result.json`；物理音频设备和 Jetson 整链路仍需验证。
-6. 实时 VAD 已接入 `VoiceAssistant`，新增 `voice/realtime_chat.py`、有界会话队列、播放打断和异常报告。独立代码审查最终 Spec/Quality 均通过；Windows/WSL 全量各 `201 passed, 59 subtests passed`。真实 ONNX 初始化和音频处理通过，UM10/Jetson 60 秒实机验收未完成。
+6. 实时 VAD 已接入 `VoiceAssistant`，新增 `voice/realtime_chat.py`、有界会话队列、播放打断和异常报告。独立代码审查最终 Spec/Quality 均通过；Windows/WSL 全量各 `207 passed, 59 subtests passed`。真实 ONNX 初始化和音频处理通过，UM10 持续采集无丢块，但真实人声断句尚未获得。
 
 ## 2. 项目目标与长期规则
 
@@ -92,9 +92,9 @@ CI #1 至 #24 均成功；`f308498` 的 Actions run `52730482471`（run #27）�
 
 ### Jetson
 
-已通过用户终端开始实机操作：用户为 `edison`，shell 提示符主机名为 `ubuntu`。离线包已传输、校验并解压，但安装脚本在复制文件阶段失败，尚未进入依赖安装和原生编译。
+已通过 Windows 专用密钥非交互 SSH 操作 Jetson，用户为 `edison`，主机名为 `ubuntu`。离线包已安装到 `~/EdgeVoice-AI`，ARM64 依赖、llama.cpp 和 whisper.cpp CUDA 构建、FastAPI 文本/WAV 均已完成。
 
-JetPack R36.4.7、TensorRT 10.3.0、ARM64 依赖、CUDA 构建、USB 麦克风、扬声器、FastAPI 服务和断网整链路均未验证。不要仅凭终端可访问或压缩包校验通过宣称 Jetson 部署成功。
+JetPack R36.4.7、TensorRT 10.3.0、UM10 采集和 HDMI 播放/打断已有实机证据。真实人声断句、主观听音和断网整链路仍待完成，详见 `evaluation/jetson_report.md`。
 
 ## 5. 已完成阶段与关键成果
 
@@ -362,7 +362,7 @@ bash deployment/jetson/run_offline.sh
 curl -sS http://127.0.0.1:8765/api/health
 ```
 
-预期为 `{"status":"ok"}`，目前尚未获得该结果。若安装再次失败，保留完整日志并从第一条新错误排查，不要重复尝试已证错误的一级或两级路径。
+健康检查预期为 `{"status":"ok"}`，该结果已于 2026-12-31 在 Jetson 实际获得。上文保留安装失败时的历史排查路径；若后续安装再次失败，保留完整日志并从第一条新错误排查。
 
 ### 后续源码与交付任务
 
@@ -379,6 +379,14 @@ curl -sS http://127.0.0.1:8765/api/health
 - 已实际读取归档确认 `voice/realtime_vad.py`、`voice/realtime_conversation.py`、`voice/realtime_chat.py`、`models/vad/silero_vad.onnx` 均存在，安装脚本包含 `/../../..`。
 - 新哈希取代上文原包哈希，后续传输必须使用新哈希；Jetson 已解压的原包仍可按上文路径修复继续安装。
 
+### 2026-12-31 Jetson 实机结果
+
+- 离线安装和 llama.cpp/whisper.cpp ARM64 CUDA 构建已完成，FastAPI 健康检查通过。
+- 文本和真实 WAV 任务均 completed，结果保存为 `evaluation/jetson_text_result.json` 与 `evaluation/jetson_audio_result.json`。
+- `AplayWavPlayer` 的 HDMI 完整播放和 1 秒打断通过；UM10 初始音量 0% 已调至 50%，持续采集无丢块，但尚未获得真实人声 VAD 片段。
+- 非特权 NetworkManager 断开 Wi-Fi 被授权策略拒绝，断网测试待用户桌面操作。
+- 完整结果、性能指标和限制见 `evaluation/jetson_report.md`。
+
 ## 13. 常用命令
 
 测试：
@@ -388,7 +396,7 @@ curl -sS http://127.0.0.1:8765/api/health
 wsl.exe -d Ubuntu -- bash -lc 'cd /mnt/d/Qwen-Voice-Assistant && .venv-wsl/bin/python -m pytest -q'
 ```
 
-当前测试规模：201 项 + 59 个子测试，包含实时 VAD、连续会话、播放打断、异常回滚和 Jetson 离线包路径/打包回归。Windows/WSL 最终完整测试均已通过；CI 不需要模型、音频设备或 CUDA。
+当前测试规模：207 项 + 59 个子测试，包含实时 VAD、连续会话、播放打断、异常回滚和 Jetson 离线包路径/打包回归。Windows/WSL 最终完整测试均已通过；CI 不需要模型、音频设备或 CUDA。
 
 GGUF 准备与转换：
 
@@ -398,7 +406,7 @@ bash deployment/scripts/convert_gguf.sh
 .venv-wsl/bin/python scripts/benchmark_gguf.py
 ```
 
-Jetson CUDA 构建脚本已准备但未实机执行：
+Jetson CUDA 构建脚本已在实机执行，llama.cpp 与 whisper.cpp 原生构建均通过：
 
 ```bash
 bash deployment/jetson/build_llama_cpp.sh

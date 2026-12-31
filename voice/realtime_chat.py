@@ -4,18 +4,20 @@ import argparse
 from dataclasses import asdict
 import json
 import logging
+import os
 from pathlib import Path
 import sys
+from typing import Any
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from backend.factory import create_qwen_backend
+from backend.factory import create_qwen_backend, create_whisper_config
 from inference.conversation import ConversationManager
-from voice.asr import DEFAULT_EXECUTABLE, DEFAULT_MODEL, DEFAULT_VAD
+from voice.asr import DEFAULT_MODEL, DEFAULT_VAD
 from voice.assistant import VoiceAssistant
-from voice.audio import SounddeviceWavPlayer
+from voice.audio import AplayWavPlayer, SounddeviceWavPlayer
 from voice.realtime_conversation import RealtimeConversation
 from voice.realtime_vad import RealtimeVADConfig, RealtimeVADRecorder, build_parser as build_vad_parser, parse_device
 from voice.speak import DEFAULT_MODEL_DIR
@@ -30,10 +32,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser = build_vad_parser()
     parser.description = "Run continuous local VAD-Whisper-Qwen-TTS voice conversations"
     parser.add_argument("--qwen-backend", choices=("hf", "gguf"), default=None)
-    parser.add_argument("--whisper-cli", type=Path, default=DEFAULT_EXECUTABLE)
+    parser.add_argument("--whisper-cli", type=Path, default=None)
     parser.add_argument("--whisper-model", type=Path, default=DEFAULT_MODEL)
     parser.add_argument("--whisper-vad-model", type=Path, default=DEFAULT_VAD)
-    parser.add_argument("--whisper-gpu", action="store_true")
+    parser.add_argument("--whisper-gpu", dest="whisper_gpu", action="store_true", default=None)
+    parser.add_argument("--whisper-cpu", dest="whisper_gpu", action="store_false")
     parser.add_argument("--tts-model-dir", type=Path, default=DEFAULT_MODEL_DIR)
     parser.add_argument("--assistant-output-dir", type=Path, default=PROJECT_ROOT / "logs" / "assistant")
     parser.add_argument("--session", type=Path, default=PROJECT_ROOT / "logs" / "assistant" / "realtime-session.json")
@@ -43,6 +46,26 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--no-playback", action="store_true")
     parser.add_argument("--report", type=Path, default=PROJECT_ROOT / "logs" / "realtime" / "conversation-report.json")
     return parser
+
+
+def create_cli_whisper_config(args: argparse.Namespace) -> WhisperConfig:
+    defaults = create_whisper_config()
+    return WhisperConfig(
+        executable=args.whisper_cli if args.whisper_cli is not None else defaults.executable,
+        model_path=args.whisper_model,
+        vad_model_path=args.whisper_vad_model,
+        use_gpu=defaults.use_gpu if args.whisper_gpu is None else args.whisper_gpu,
+    )
+
+
+def create_audio_player(device: int | str | None, backend_name: str | None = None) -> Any:
+    name = (backend_name or os.environ.get("EDGEVOICE_PLAYBACK_BACKEND", "sounddevice")).lower()
+    if name == "aplay":
+        selected_device = device if device is not None else os.environ.get("EDGEVOICE_APLAY_DEVICE", "plughw:0,3")
+        return AplayWavPlayer(device=str(selected_device))
+    if name == "sounddevice":
+        return SounddeviceWavPlayer(device=device)
+    raise ValueError(f"Unsupported playback backend: {name}")
 
 
 def _run(args: argparse.Namespace) -> int:
@@ -57,12 +80,7 @@ def _run(args: argparse.Namespace) -> int:
         num_threads=args.threads,
         queue_size=args.queue_size,
     )
-    whisper_config = WhisperConfig(
-        executable=args.whisper_cli,
-        model_path=args.whisper_model,
-        vad_model_path=args.whisper_vad_model,
-        use_gpu=args.whisper_gpu,
-    )
+    whisper_config = create_cli_whisper_config(args)
     tts_config = TTSConfig(args.tts_model_dir)
     conversation_manager = (
         ConversationManager.load(args.session)
@@ -84,7 +102,7 @@ def _run(args: argparse.Namespace) -> int:
         synthesizer=lambda text, output: synthesize(text, output, tts_config),
         output_dir=args.assistant_output_dir,
     )
-    player = None if args.no_playback else SounddeviceWavPlayer(device=args.playback_device)
+    player = None if args.no_playback else create_audio_player(args.playback_device)
     realtime = RealtimeConversation(
         assistant,
         player=player,

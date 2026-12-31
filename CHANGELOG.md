@@ -86,6 +86,8 @@
 - 真实 Silero ONNX 在 Windows/WSL 初始化和音频块处理通过；模拟 VAD 到连续会话、播放、打断、关闭和错误报告的端到端测试通过。
 - `f308498` 已推送，GitHub Actions run `52730482471` 成功；独立代码复审 Spec/Quality 均通过。
 - 新离线包为 1,833,864,230 字节，SHA-256 为 `4a9451f7ca6a6fd9c592f4998da8ad35784a4bcf296a836701e4c32e211e500d`；归档哈希和必需实时源码、ONNX 模型及安装修复均已核验。
+- Jetson 离线安装、ARM64 CUDA 构建、FastAPI 文本/WAV、HDMI 播放与打断均获得实机成功结果，详见 `evaluation/jetson_report.md`。
+- UM10 持续采集无丢块，ALSA 捕获音量 0% 已修正；真实人声 VAD、主观听音和断网整链路仍待完成。
 
 ### Pending
 

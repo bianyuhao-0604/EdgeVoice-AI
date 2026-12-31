@@ -7,7 +7,7 @@
 
 EdgeVoice-AI 是面向 NVIDIA Jetson AGX Orin 64GB 的本地中文语音助手项目。目标链路为 USB 麦克风 → VAD → Whisper → Qwen3-1.7B → 中文 TTS → 扬声器，并包含 LoRA/QLoRA 微调、GGUF 量化、FastAPI、PyQt6 和性能评估。
 
-当前处于 **Jetson 部署与实时语音集成阶段**：采用 GGUF Q4 + Whisper Small + Melo + FastAPI，不需要 PyTorch、merged HF 或 GUI。最新离线包为 1,833,864,230 字节，已核验实时源码、ONNX 模型和安装修复；实时 VAD 连续会话与播放打断已完成开发机验证，Jetson 实机安装、物理音频和断网验收仍在进行。
+当前处于 **Jetson 实机验收阶段**：离线安装、ARM64 CUDA 构建、FastAPI 文本/WAV、HDMI 播放和打断均已通过。实时 VAD 连续会话已完成开发机验证；UM10 真实人声断句、主观听音和断网整链路仍待完成。最新实机证据见 `evaluation/jetson_report.md`。
 
 ## 当前实测环境
 
@@ -129,7 +129,7 @@ export HF_HUB_DISABLE_XET=1
 - `voice/realtime_conversation.py` 通过独立有界队列顺序调用 `VoiceAssistant`，使用 `segment_id` 关联每轮结果，明确记录丢片和处理错误。
 - 新语音开始可打断生成和播放；关闭、异常回滚和播放启动竞态均有回归测试。
 - ONNX VAD 模型大小为 1,807,522 字节，SHA-256 为 `a35ebf52fd3ce5f1469b2a36158dba761bc47b973ea3382b3186ca15b1f5af28`，已在 Windows/WSL 真实初始化并处理音频块。
-- Windows/WSL 全量测试均为 **201 passed, 59 subtests passed**；真实 UM10、扬声器和 Jetson 60 秒连续对话尚未验证。
+- Windows/WSL 全量测试均为 **207 passed, 59 subtests passed**；真实 UM10、扬声器和 Jetson 60 秒连续对话尚未验证。
 
 ```bash
 python voice/realtime_chat.py \

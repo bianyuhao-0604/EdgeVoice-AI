@@ -213,8 +213,8 @@ python -m pytest -q
 当前开发环境最终实测：
 
 - 实时相关专项测试：`41 passed, 17 subtests passed`。
-- Windows 全量测试：`201 passed, 59 subtests passed`。
-- WSL 全量测试：`201 passed, 59 subtests passed`。
+- Windows 全量测试：`207 passed, 59 subtests passed`。
+- WSL 全量测试：`207 passed, 59 subtests passed`。
 - Python 编译检查和 `python voice/realtime_chat.py --help` 通过。
 - 真实 ONNX 模型在 Windows/WSL 的 sherpa-onnx 初始化和 512-sample 音频块处理通过。
 

@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 from pathlib import Path
+import subprocess
 import threading
-from typing import Any
+import time
+from typing import Any, Callable
 import wave
 
 import numpy as np
@@ -99,15 +101,104 @@ class SounddeviceWavPlayer:
         self.device = device
         self.sounddevice = sounddevice_module
         self._lock = threading.Lock()
+        self._stream: Any | None = None
+        self._stop_event = threading.Event()
 
     def play(self, path: str | Path, interrupt_event: Any | None = None) -> None:
         samples, sample_rate = read_pcm16_wav(path, expected_sample_rate=None)
+        samples = np.repeat(samples[:, None], 2, axis=1)
         with self._lock:
+            self._stop_event.clear()
             if interrupt_event is not None and interrupt_event.is_set():
                 return
-            self.sounddevice.play(samples, samplerate=sample_rate, device=self.device)
-        self.sounddevice.wait(ignore_errors=False)
+            stream = self.sounddevice.OutputStream(
+                samplerate=sample_rate,
+                channels=2,
+                dtype="int16",
+                device=self.device,
+                blocksize=1024,
+            )
+            self._stream = stream
+        try:
+            if self._stop_event.is_set() or (
+                interrupt_event is not None and interrupt_event.is_set()
+            ):
+                return
+            stream.start()
+            for offset in range(0, samples.shape[0], 1024):
+                if self._stop_event.is_set() or (
+                    interrupt_event is not None and interrupt_event.is_set()
+                ):
+                    break
+                try:
+                    stream.write(samples[offset : offset + 1024])
+                except Exception:
+                    if self._stop_event.is_set() or (
+                        interrupt_event is not None and interrupt_event.is_set()
+                    ):
+                        break
+                    raise
+        finally:
+            try:
+                stream.close()
+            finally:
+                with self._lock:
+                    if self._stream is stream:
+                        self._stream = None
 
     def stop(self) -> None:
+        self._stop_event.set()
         with self._lock:
-            self.sounddevice.stop()
+            if self._stream is not None:
+                self._stream.abort()
+
+
+class AplayWavPlayer:
+    def __init__(
+        self,
+        device: str = "plughw:0,3",
+        executable: str = "aplay",
+        process_factory: Callable[..., Any] | None = None,
+    ):
+        self.device = device
+        self.executable = executable
+        self.process_factory = process_factory or subprocess.Popen
+        self._lock = threading.Lock()
+        self._process: Any | None = None
+        self._stop_event = threading.Event()
+
+    def play(self, path: str | Path, interrupt_event: Any | None = None) -> None:
+        with self._lock:
+            self._stop_event.clear()
+            if interrupt_event is not None and interrupt_event.is_set():
+                return
+            process = self.process_factory(
+                [self.executable, "-D", self.device, str(path)],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+            self._process = process
+        try:
+            while process.poll() is None:
+                if self._stop_event.is_set() or (
+                    interrupt_event is not None and interrupt_event.is_set()
+                ):
+                    self.stop()
+                time.sleep(0.05)
+            _, stderr = process.communicate(timeout=2)
+            interrupted = self._stop_event.is_set() or (
+                interrupt_event is not None and interrupt_event.is_set()
+            )
+            if process.returncode and not interrupted:
+                raise RuntimeError(f"aplay failed with exit code {process.returncode}: {stderr.strip()}")
+        finally:
+            with self._lock:
+                if self._process is process:
+                    self._process = None
+
+    def stop(self) -> None:
+        self._stop_event.set()
+        with self._lock:
+            if self._process is not None and self._process.poll() is None:
+                self._process.terminate()
