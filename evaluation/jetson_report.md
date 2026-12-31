@@ -57,6 +57,13 @@
 - 非特权 `nmcli device disconnect wlP1p1s0` 被 NetworkManager 授权策略拒绝，当前尚未完成断网测试。
 - 需要用户在 Jetson 桌面暂时关闭 Wi-Fi，或提供一次授权的断开操作；USB 通道应保持连接。
 
+## 交付包
+
+- 最新离线包大小：1,833,870,707 字节。
+- SHA-256：`931ced98551730cf71df7c2e565aa94baa88ee28fa1dbeb3e1f06a314f7b83ff`。
+- 已读取归档确认实时源码、ONNX 模型、Whisper 环境配置和 `AplayWavPlayer` 均存在。
+- `554fe95` 的 GitHub Actions run `52900874452` 成功。
+
 ## 待完成
 
 1. UM10 真实人声自动断句及完整实时语音问答。
