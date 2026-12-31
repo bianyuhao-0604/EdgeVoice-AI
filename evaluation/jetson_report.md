@@ -67,10 +67,10 @@
 
 ## 交付包
 
-- 最新离线包大小：1,833,870,707 字节。
-- SHA-256：`931ced98551730cf71df7c2e565aa94baa88ee28fa1dbeb3e1f06a314f7b83ff`。
-- 已读取归档确认实时源码、ONNX 模型、Whisper 环境配置和 `AplayWavPlayer` 均存在。
-- `554fe95` 的 GitHub Actions run `52900874452` 成功。
+- 最终离线包大小：1,833,870,970 字节。
+- SHA-256：`39eb0b3e33088fae52d6fb1a6f3c84d88981c7e9c6489dba98ab4118686565ac`。
+- 已读取归档确认实时源码、ONNX 模型、Whisper 环境配置、蓝牙 `pulse` 输出和正常关闭修复均存在。
+- `466ac2d` 的 GitHub Actions run `52908082017` 成功。
 
 ## 后续质量改进
 

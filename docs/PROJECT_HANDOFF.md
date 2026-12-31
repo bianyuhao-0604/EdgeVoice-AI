@@ -371,13 +371,13 @@ curl -sS http://127.0.0.1:8765/api/health
 3. 源码修复后重新制作离线包并计算新 SHA-256。当前哈希只对应本次原始压缩包，重打包后不得沿用。
 4. 按项目规则同步 README、开发报告、CHANGELOG 和本交接文档，运行测试、提交推送并核验 CI；实机未通过的项目继续明确标为未验证。
 
-### 2026-12-31 最新离线包
+### 2026-12-31 最终离线包
 
-- 源码提交 `554fe95` 已推送，Actions run `52900874452` 成功；实机修复代码复审 Spec/Quality 均通过。
-- 新包仍为 `logs/jetson-offline/EdgeVoice-AI-offline.tar.gz`，大小 **1,833,870,707 字节**。
-- 新包 SHA-256：`931ced98551730cf71df7c2e565aa94baa88ee28fa1dbeb3e1f06a314f7b83ff`。
-- 已实际读取归档确认实时源码、ONNX 模型、Whisper 环境配置和 `AplayWavPlayer` 均存在。
-- 新哈希取代上文原包哈希，后续传输必须使用新哈希。
+- 源码提交 `466ac2d` 已推送，Actions run `52908082017` 成功；全部必需实机验收通过。
+- 最终包为 `logs/jetson-offline/EdgeVoice-AI-offline.tar.gz`，大小 **1,833,870,970 字节**。
+- 最终包 SHA-256：`39eb0b3e33088fae52d6fb1a6f3c84d88981c7e9c6489dba98ab4118686565ac`。
+- 已实际读取归档确认实时源码、ONNX 模型、Whisper 环境、蓝牙 `pulse` 输出和 30 秒正常关闭修复均存在。
+- 最终哈希取代上文历史哈希，后续传输必须使用最终哈希。
 
 ### 2026-12-31 Jetson 实机结果
 
