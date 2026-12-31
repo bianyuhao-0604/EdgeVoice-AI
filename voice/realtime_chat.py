@@ -90,10 +90,11 @@ def _run(args: argparse.Namespace) -> int:
     qwen = create_qwen_backend(args.qwen_backend)
     assistant = VoiceAssistant(
         conversation=conversation_manager,
-        transcriber=lambda path: transcribe(
+        transcriber=lambda path, event: transcribe(
             path,
             whisper_config,
             log_path=args.assistant_output_dir / f"{path.stem}-whisper.log",
+            interrupt_event=event,
         ),
         generator=lambda conversation, interrupt_event: qwen.generate(
             conversation,

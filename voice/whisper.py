@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+import threading
 import time
 from typing import Any, Callable
 
@@ -75,6 +76,8 @@ def transcribe(
     config: WhisperConfig,
     runner: Callable[..., Any] | None = None,
     log_path: Path | None = None,
+    interrupt_event: threading.Event | None = None,
+    process_factory: Callable[..., Any] | None = None,
 ) -> TranscriptionResult:
     samples, sample_rate = read_pcm16_wav(audio_path)
     if samples.size == 0:
@@ -83,25 +86,53 @@ def transcribe(
         raise FileNotFoundError(f"Whisper model not found: {config.model_path}")
     if config.vad_model_path is not None and not config.vad_model_path.is_file():
         raise FileNotFoundError(f"VAD model not found: {config.vad_model_path}")
-    if runner is None:
-        runner = subprocess.run
 
     audio_seconds = samples.size / sample_rate
     with tempfile.TemporaryDirectory(prefix="edgevoice-whisper-") as temp_dir:
         output_base = Path(temp_dir) / "transcription"
         command = build_command(config, audio_path, output_base)
         started_at = time.perf_counter()
-        completed = runner(
-            command,
-            cwd=PROJECT_ROOT,
-            env=build_environment(config),
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=config.timeout_seconds,
-            check=False,
-        )
+        if runner is not None:
+            completed = runner(
+                command,
+                cwd=PROJECT_ROOT,
+                env=build_environment(config),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=config.timeout_seconds,
+                check=False,
+            )
+        else:
+            process = (process_factory or subprocess.Popen)(
+                command,
+                cwd=PROJECT_ROOT,
+                env=build_environment(config),
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+            )
+            while True:
+                try:
+                    stdout, stderr = process.communicate(timeout=0.1)
+                    break
+                except subprocess.TimeoutExpired:
+                    if interrupt_event is not None and interrupt_event.is_set():
+                        process.terminate()
+                        try:
+                            process.wait(timeout=5)
+                        except subprocess.TimeoutExpired:
+                            process.kill()
+                            process.wait()
+                        raise RuntimeError("Whisper transcription interrupted")
+                    if time.perf_counter() - started_at >= config.timeout_seconds:
+                        process.kill()
+                        process.wait(timeout=5)
+                        raise subprocess.TimeoutExpired(command, config.timeout_seconds)
+            completed = subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
         wall_seconds = time.perf_counter() - started_at
         if log_path is not None:
             log_path.parent.mkdir(parents=True, exist_ok=True)

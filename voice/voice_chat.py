@@ -63,7 +63,7 @@ def main(argv: list[str] | None = None) -> int:
     conversation = ConversationManager.load(args.session) if args.resume and args.session.is_file() else ConversationManager()
     assistant = VoiceAssistant(
         conversation=conversation,
-        transcriber=lambda path: transcribe(path, whisper_config, log_path=args.output_dir / f"{path.stem}-whisper.log"),
+        transcriber=lambda path, event: transcribe(path, whisper_config, log_path=args.output_dir / f"{path.stem}-whisper.log", interrupt_event=event),
         generator=lambda conversation, interrupt_event: qwen.generate(conversation, interrupt_event=interrupt_event),
         synthesizer=lambda text, output: synthesize(text, output, tts_config),
         output_dir=args.output_dir,

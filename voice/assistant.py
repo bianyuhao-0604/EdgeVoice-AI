@@ -32,7 +32,7 @@ class VoiceAssistant:
     def __init__(
         self,
         conversation: ConversationManager,
-        transcriber: Callable[[Path], TranscriptionResult],
+        transcriber: Callable[[Path, threading.Event], TranscriptionResult],
         generator: Callable[..., GenerationResult],
         synthesizer: Callable[[str, Path], SynthesisResult],
         output_dir: str | Path = PROJECT_ROOT / "logs" / "assistant",
@@ -76,7 +76,7 @@ class VoiceAssistant:
         interrupt_event: threading.Event | None = None,
     ) -> VoiceTurnResult:
         return self._run_turn(
-            lambda: self.transcriber(Path(audio_path)),
+            lambda event: self.transcriber(Path(audio_path), event),
             external_interrupt_event=interrupt_event,
         )
 
@@ -90,13 +90,13 @@ class VoiceAssistant:
         if not content:
             raise ValueError("Text is empty")
         return self._run_turn(
-            lambda: TranscriptionResult(content, 0.0, 0.0, 0.0),
+            lambda _event: TranscriptionResult(content, 0.0, 0.0, 0.0),
             external_interrupt_event=interrupt_event,
         )
 
     def _run_turn(
         self,
-        transcription_factory: Callable[[], TranscriptionResult],
+        transcription_factory: Callable[[threading.Event], TranscriptionResult],
         external_interrupt_event: threading.Event | None = None,
     ) -> VoiceTurnResult:
         with self._lock:
@@ -134,7 +134,7 @@ class VoiceAssistant:
             )
 
         try:
-            transcription = transcription_factory()
+            transcription = transcription_factory(self._interrupt_event)
             recognized_text = transcription.text.strip()
             if not recognized_text:
                 return self._finish("error", turn_index, recognized_text, answer_text, transcription, generation, synthesis, "transcribing", "No speech was recognized")

@@ -27,7 +27,7 @@ class VoiceAssistantTests(unittest.TestCase):
         self.temp_dir.cleanup()
 
     def make_assistant(self, transcribe=None, generate=None, synthesize=None):
-        transcribe = transcribe or (lambda path: TranscriptionResult(path.stem, 1.0, 0.2, 0.2))
+        transcribe = transcribe or (lambda path, event=None: TranscriptionResult(path.stem, 1.0, 0.2, 0.2))
         generate = generate or (lambda conversation, interrupt_event: generation(f"回答{len(conversation.turns)}"))
         synthesize = synthesize or (lambda text, output: SynthesisResult(output, 44100, 1.0, 0.2, 0.2, 44100))
         return VoiceAssistant(
@@ -52,6 +52,19 @@ class VoiceAssistantTests(unittest.TestCase):
         self.assertEqual(len(assistant.conversation.turns), 2)
         self.assertEqual(assistant.state, "completed")
 
+    def test_transcriber_receives_current_interrupt_event(self):
+        received_events = []
+
+        def transcribe(path, event=None):
+            received_events.append(event)
+            return TranscriptionResult(path.stem, 1.0, 0.2, 0.2)
+
+        assistant = self.make_assistant(transcribe=transcribe)
+        result = assistant.ask("问题.wav")
+
+        self.assertEqual(result.status, "completed")
+        self.assertEqual(received_events, [assistant._interrupt_event])
+
     def test_text_turn_skips_audio_transcription(self):
         transcriber = Mock(side_effect=AssertionError("audio transcriber must not be used"))
         assistant = self.make_assistant(transcribe=transcriber)
@@ -72,7 +85,7 @@ class VoiceAssistantTests(unittest.TestCase):
     def test_empty_transcription_does_not_change_history(self):
         synthesizer = Mock()
         assistant = self.make_assistant(
-            transcribe=lambda path: TranscriptionResult("", 1.0, 0.2, 0.2),
+            transcribe=lambda path, event=None: TranscriptionResult("", 1.0, 0.2, 0.2),
             synthesize=synthesizer,
         )
 

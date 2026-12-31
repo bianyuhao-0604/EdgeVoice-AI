@@ -58,7 +58,7 @@ def create_default_manager() -> TaskManager:
     tts_config = TTSConfig(DEFAULT_MODEL_DIR)
     assistant = VoiceAssistant(
         conversation=conversation,
-        transcriber=lambda path: transcribe(path, whisper_config, log_path=output_dir / f"{path.stem}-whisper.log"),
+        transcriber=lambda path, event: transcribe(path, whisper_config, log_path=output_dir / f"{path.stem}-whisper.log", interrupt_event=event),
         generator=lambda conversation, interrupt_event: qwen.generate(conversation, interrupt_event),
         synthesizer=lambda text, output: synthesize(text, output, tts_config),
         output_dir=output_dir,
