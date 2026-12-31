@@ -1,0 +1,13 @@
+{
+  "status": "completed",
+  "answer": "机器学习是让计算机通过数据学习规律并做出决策。",
+  "metrics": {
+    "prompt_tokens": 71,
+    "generated_tokens": 14,
+    "load_time_seconds": null,
+    "time_to_first_token_seconds": null,
+    "generation_seconds": 2.182957,
+    "tokens_per_second": 60.64,
+    "peak_gpu_memory_bytes": null
+  }
+}
