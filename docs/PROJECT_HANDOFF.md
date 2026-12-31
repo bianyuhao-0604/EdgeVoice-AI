@@ -383,13 +383,13 @@ curl -sS http://127.0.0.1:8765/api/health
 3. 最终离线包已重新制作并计算新 SHA-256；上方早期哈希只用于历史排查，传输必须使用最终哈希。
 4. README、开发报告、CHANGELOG 和交接文档已按最终验收同步；后续只针对新增质量或性能结果更新证据。
 
-### 2026-12-31 最终离线包
+### v1.0.0 离线包
 
-- 源码提交 `466ac2d` 已推送，Actions run `52908082017` 成功；全部必需实机验收通过。
-- 最终包为 `logs/jetson-offline/EdgeVoice-AI-offline.tar.gz`，大小 **1,833,870,970 字节**。
-- 最终包 SHA-256：`39eb0b3e33088fae52d6fb1a6f3c84d88981c7e9c6489dba98ab4118686565ac`。
-- 已实际读取归档确认实时源码、ONNX 模型、Whisper 环境、蓝牙 `pulse` 输出和 30 秒正常关闭修复均存在。
-- 最终哈希取代上文历史哈希，后续传输必须使用最终哈希。
+- 展示提交 `ee2b417` 已推送，CI #34 成功；可靠性与性能优化 CI #33 成功。
+- v1.0.0 包为 `logs/jetson-offline/EdgeVoice-AI-offline.tar.gz`，大小 **1,833,889,538 字节**。
+- SHA-256：`b4f25afe671bedc02c88586371f37bcda2f8aaf379e10c3f73f2af8b34855455`。
+- 已实际读取归档确认实时源码、ONNX 模型、Whisper 环境、蓝牙 `pulse`、CachedTTS、8 线程和 GGUF 指标修复均存在。
+- 该哈希取代上文历史哈希，后续传输必须使用 v1.0.0 哈希。
 
 ### 2026-12-31 Jetson 最终实机结果
 

@@ -186,7 +186,7 @@ python voice/realtime_chat.py \
 ## Jetson 离线部署
 
 - 使用 `EDGEVOICE_QWEN_BACKEND=gguf` 复用 FastAPI，llama.cpp 直接读取 Q4_K_M，不需要 PyTorch 或 merged HF。
-- 包内包含所需模型、llama.cpp/whisper.cpp 源码、ARM64 CPython、uv 和离线 wheels；最终包大小 1,833,870,970 字节，SHA-256 已记录。
+- 包内包含所需模型、llama.cpp/whisper.cpp 源码、ARM64 CPython、uv 和离线 wheels；v1.0.0 包大小 1,833,889,538 字节，SHA-256 已记录。
 - `deployment/jetson/install_offline.sh` 已在 Jetson 完成用户目录离线安装和 ARM64 CUDA 原生构建，不需要 sudo 或网络索引。
 - 断网冷启动、文本/WAV、UM10 真实人声、蓝牙播放和打断均已通过；安装、运行与验收见 [Jetson 离线部署说明](docs/14_JETSON_OFFLINE.md) 和 [主验收报告](evaluation/jetson_report.md)。
 

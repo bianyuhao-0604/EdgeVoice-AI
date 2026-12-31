@@ -100,7 +100,7 @@
 - 实时相关测试及 Windows/WSL 全量测试持续通过；最新双环境全量结果均为 **238 passed, 64 subtests passed**。
 - 真实 Silero ONNX 在 Windows/WSL 初始化和音频块处理通过；模拟 VAD 到连续会话、播放、打断、关闭和错误报告的端到端测试通过。
 - `f308498` 已推送，GitHub Actions run `52730482471` 成功；独立代码复审 Spec/Quality 均通过。
-- 最终离线包为 1,833,870,970 字节，SHA-256 为 `39eb0b3e33088fae52d6fb1a6f3c84d88981c7e9c6489dba98ab4118686565ac`；归档哈希和必需实时源码、ONNX 模型、Whisper 环境、蓝牙 `pulse` 输出及正常关闭修复均已核验。
+- v1.0.0 离线包为 1,833,889,538 字节，SHA-256 为 `b4f25afe671bedc02c88586371f37bcda2f8aaf379e10c3f73f2af8b34855455`；归档哈希和本批可靠性、CachedTTS、8线程及 GGUF 真实指标修复均已核验。
 - Jetson 离线安装、ARM64 CUDA 构建、FastAPI 文本/WAV、HDMI 播放与打断均获得实机成功结果，详见 `evaluation/jetson_report.md`。
 - UM10 PulseAudio 真实人声、完整实时问答、蓝牙耳机听音、断网冷启动文本/WAV 和断网实时问答均通过；保留术语误识别与短噪声误切分证据。
 - TaskManager 排队任务独立取消、关闭终态、Whisper 子进程中断回收和 CachedTTS 单次初始化均有回归测试；最新 Windows/WSL 各 238 项测试及 64 个子测试通过。

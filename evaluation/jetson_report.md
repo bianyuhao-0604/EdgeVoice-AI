@@ -67,9 +67,9 @@
 
 ## 交付包
 
-- 最终离线包大小：1,833,870,970 字节。
-- SHA-256：`39eb0b3e33088fae52d6fb1a6f3c84d88981c7e9c6489dba98ab4118686565ac`。
-- 已读取归档确认实时源码、ONNX 模型、Whisper 环境配置、蓝牙 `pulse` 输出和正常关闭修复均存在。
+- v1.0.0 离线包大小：1,833,889,538 字节。
+- SHA-256：`b4f25afe671bedc02c88586371f37bcda2f8aaf379e10c3f73f2af8b34855455`。
+- 已读取归档确认实时源码、ONNX 模型、Whisper 环境配置、蓝牙 `pulse` 输出、CachedTTS 和 GGUF 指标修复均存在。
 - `466ac2d` 的 GitHub Actions run `52908082017` 成功。
 
 ## 后续质量改进
